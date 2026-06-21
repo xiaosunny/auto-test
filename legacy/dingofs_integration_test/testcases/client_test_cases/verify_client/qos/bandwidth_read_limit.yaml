@@ -1,0 +1,76 @@
+case_id: TC-CLIENT-QOS-003
+case_name: TC-QOS-03 读带宽限速（50MB/s）
+run_level: regression
+shared_cache_group: false
+desc: |
+  设置io_bandwidth_read_mb=50，使用dd direct读 + stats验证实际读带宽≤60MB/s。
+  本用例不使用共享远程缓存组，cache_group 显式置空，避免远程缓存命中影响限速统计。
+  用例采用两阶段重新挂载，避免同挂载写后读命中客户端/本地/远程缓存。
+
+steps:
+- step_name: mount_client
+  desc: "无缓存挂载，准备读带宽测试数据"
+  parameter:
+    client: fs1
+    override_args:
+      --cache_store: none
+      --enable_cache: false
+      --enable_stage: true
+      --fill_group_cache: false
+      --cache_group: ""
+      --vfs_data_writeback: false
+- step_name: verify_mount
+  desc: "验证准备阶段挂载点可访问"
+  parameter:
+    client: fs1
+- step_name: dd_write
+  desc: "写入500M数据，准备读带宽测试文件"
+  parameter:
+    client: fs1
+    filename: test_bw_read_${run_id}.dat
+    bs: 1M
+    count: 500
+- step_name: stop_and_umount
+  desc: "卸载准备阶段客户端，清理客户端热路径"
+  parameter:
+    client: fs1
+
+- step_name: mount_client
+  desc: "读带宽限速无缓存挂载（io_bandwidth_read_mb=50）"
+  parameter:
+    client: fs1
+    override_args:
+      --cache_store: none
+      --enable_cache: false
+      --enable_stage: true
+      --fill_group_cache: false
+      --cache_group: ""
+      --vfs_data_writeback: false
+      --io_bandwidth_read_mb: 50
+- step_name: verify_mount
+  desc: "验证限速阶段挂载点可访问"
+  parameter:
+    client: fs1
+- step_name: dd_read_with_verify
+  desc: "dd direct读取500M数据，验证读路径直达对象存储且带宽≤60MB/s"
+  parameter:
+    client: fs1
+    filename: test_bw_read_${run_id}.dat
+    bs: 1M
+    direct: true
+    stats_count: 30
+  verify:
+    fuse_read: ">0"
+    object_get: ">0"
+    blockcache_load: "=0"
+    remotecache_load: "=0"
+    bw_mb_max: 60
+- step_name: cleanup_client_data
+  desc: "清理客户端测试数据"
+  parameter:
+    client: fs1
+
+- step_name: stop_and_umount
+  desc: "卸载挂载点"
+  parameter:
+    client: fs1

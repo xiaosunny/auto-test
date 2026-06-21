@@ -1,0 +1,77 @@
+case_id: TC-CLIENT-CACHE-005
+case_name: 本地stage+远程缓存（不开启本地cache读取） | fill=False | writeback
+run_level: nightly
+desc: |
+  cache_store=disk, enable_cache=false, enable_stage=true, cache_group=环境共享远程缓存组
+  fill_group_cache=false, vfs_data_writeback=true
+  写: 先写入本地 stage，从本地 stage load 异步上传到 S3，硬链接到本地 cache
+  首次读: 从本地 blockcache load 读取（writeback 硬链接到本地 cache），不回源 S3/远程缓存
+  第二次读: 清理客户端本地缓存后，从远程缓存读取（远程缓存拉 S3 数据→cache 到 remotecache→客户端 load）
+
+steps:
+- step_name: mount_client
+  desc: 挂载客户端
+  parameter:
+    client: fs1
+    override_args:
+      --cache_store: disk
+      --enable_cache: false
+      --enable_stage: true
+      --fill_group_cache: false
+      --vfs_data_writeback: true
+      --vfs_data_writeback_suffix: ''
+- step_name: verify_mount
+  desc: 验证挂载点可正常访问
+  parameter:
+    client: fs1
+- step_name: dd_write_with_verify
+  desc: '写入: 先写入本地stage, 异步上传S3, 硬链接到本地cache'
+  parameter:
+    client: fs1
+    filename: cache_mode_local_stage_remote_fill_false_writeback_${run_id}.dat
+    bs: 1M
+    count: 50
+    checksum: true
+  verify:
+    fuse_write: '>0'
+    blockcache_stage: '>0'
+    remotecache_cache: '=0'
+    remotecache_stage: '=0'
+- step_name: dd_read_with_verify
+  desc: '首次读: 从blockcache load读取（writeback硬链接到本地cache）'
+  parameter:
+    client: fs1
+    filename: cache_mode_local_stage_remote_fill_false_writeback_${run_id}.dat
+    bs: 1M
+    direct: true
+    checksum: true
+  verify:
+    blockcache_load: '>0'
+    remotecache_load: '=0'
+    object_get: '=0'
+- step_name: clear_local_cache_via_api
+  desc: 通过API清理客户端本地缓存
+  parameter:
+    client: fs1
+- step_name: dd_read_with_verify
+  desc: '第二次读: 清理客户端本地缓存后，从远程缓存读取（远程缓存拉S3数据→cache到remotecache→客户端load）'
+  parameter:
+    client: fs1
+    filename: cache_mode_local_stage_remote_fill_false_writeback_${run_id}.dat
+    bs: 1M
+    direct: true
+    checksum: true
+  verify:
+    remotecache_load: '>0'
+    blockcache_load: '=0'
+    object_get: '=0'
+
+- step_name: cleanup_client_data
+  desc: "清理客户端测试数据"
+  parameter:
+    client: fs1
+
+- step_name: stop_and_umount
+  desc: 卸载客户端
+  parameter:
+    client: fs1

@@ -1,0 +1,34 @@
+case_id: TC-CACHE-NODE-START-002
+case_name: cache_start_with_args
+run_level: regression
+desc: |
+  验证通过命令行参数方式启动缓存节点 cache1 的单节点 smoke。
+  args 不填时自动使用 env 中该节点的 remote_cache_conf；三节点同时在线由 list_cache_groups/list_cache_members 用例覆盖。
+
+steps:
+  - step_name: start_cache
+    desc: "通过命令行参数方式启动缓存节点 cache1"
+    parameter:
+      cache: cache1
+      mode: args
+      daemonize: true
+
+  - step_name: verify_cache_running
+    desc: "验证 cache1 进程已正常启动"
+    parameter:
+      cache: cache1
+
+  - step_name: list_cache_members
+    desc: "验证 cache1 已注册到 ${cache_group} 且 online"
+    parameter:
+      expect_group: ${cache_group}
+      expect_state:
+        cache: cache1
+        state: 1
+      expect_online_count: 1
+
+  - step_name: kill_cache_process
+    desc: "kill cache1 进程"
+    parameter:
+      cache: cache1
+      force: true

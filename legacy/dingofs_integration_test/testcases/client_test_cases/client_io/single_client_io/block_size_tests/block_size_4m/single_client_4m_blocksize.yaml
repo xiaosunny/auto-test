@@ -1,0 +1,25 @@
+case_id: TC-CLIENT-IO-SC-006
+case_name: TC-SC-06 Single-Client 4M Block Size Test
+run_level: regression
+desc: 单客户端使用4M块大小读写测试
+steps:
+  - step_name: fio_write
+    desc: 写入4M块测试文件
+    parameter:
+      client: fs1
+      filename: single_test_4m.dat
+      size: 2G
+      bs: 4M
+      rw: write
+      numjobs: 1
+      verify_data: md5
+  - step_name: fio_read
+    desc: 读取4M块测试文件
+    parameter:
+      client: fs1
+      filename: single_test_4m.dat
+      size: 2G
+      bs: 4M
+      rw: read
+      numjobs: 1
+      verify_data: md5

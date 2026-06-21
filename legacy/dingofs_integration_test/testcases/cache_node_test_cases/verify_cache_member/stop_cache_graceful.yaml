@@ -1,0 +1,68 @@
+case_id: TC-CACHE-NODE-MEMBER-006
+case_name: stop_cache_graceful
+run_level: regression
+desc: 验证优雅停止缓存节点流程：先 leave 缓存组，再 kill 进程
+
+steps:
+  - step_name: start_cache
+    desc: "启动缓存节点 cache1"
+    parameter:
+      cache: cache1
+      mode: conf
+      daemonize: true
+
+  - step_name: start_cache
+    desc: "启动缓存节点 cache2"
+    parameter:
+      cache: cache2
+      mode: conf
+      daemonize: true
+
+  - step_name: start_cache
+    desc: "启动缓存节点 cache3"
+    parameter:
+      cache: cache3
+      mode: conf
+      daemonize: true
+
+  - step_name: list_cache_members
+    desc: "验证3个缓存成员已就位"
+    parameter:
+      expect_group: ${cache_group}
+      expect_count: 3
+
+  # 优雅停止 cache3（executor 自动从 env 获取 ip/port）
+  - step_name: stop_cache_graceful
+    desc: "优雅停止 cache3（先 leave 再 kill）"
+    parameter:
+      cache: cache3
+      group: ${cache_group}
+
+  - step_name: list_cache_members
+    desc: "验证优雅停止后成员数量为2"
+    parameter:
+      expect_group: ${cache_group}
+      expect_count: 2
+      expect_member_not_exists:
+        cache: cache3
+
+  # 优雅停止 cache2
+  - step_name: stop_cache_graceful
+    desc: "优雅停止 cache2"
+    parameter:
+      cache: cache2
+      group: ${cache_group}
+
+  - step_name: list_cache_members
+    desc: "验证成员数量为1"
+    parameter:
+      expect_group: ${cache_group}
+      expect_count: 1
+      expect_member_not_exists:
+        cache: cache2
+
+  - step_name: kill_cache_process
+    desc: "kill cache1 进程"
+    parameter:
+      cache: cache1
+      force: true

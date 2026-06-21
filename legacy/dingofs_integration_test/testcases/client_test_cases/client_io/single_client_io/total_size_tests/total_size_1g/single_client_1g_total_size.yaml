@@ -1,0 +1,29 @@
+case_id: TC-CLIENT-IO-SC-009
+case_name: TC-SC-09 Single-Client 1G Total Write Test
+run_level: regression
+desc: 单客户端总写入量1G测试
+steps:
+  - step_name: fio_write
+    desc: 写入1G测试文件
+    parameter:
+      client: fs1
+      filename: single_total_1g.dat
+      size: 1G
+      bs: 1M
+      rw: write
+      numjobs: 1
+      verify_data: md5
+      post_write_sync: true
+      settle_seconds: 5
+  - step_name: fio_read
+    desc: 读取1G测试文件
+    parameter:
+      client: fs1
+      filename: single_total_1g.dat
+      size: 1G
+      bs: 1M
+      rw: read
+      numjobs: 1
+      verify_data: md5
+      retries: 3
+      retry_delay: 5

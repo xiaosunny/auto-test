@@ -1,0 +1,33 @@
+case_id: TC-CLIENT-IO-MC-013
+case_name: TC-MC-13 Three-Client 100G Total Write Test
+run_level: nightly
+desc: 多客户端总写入量100G测试，每个客户端写入约34G
+steps:
+  - step_name: fio_write_clients
+    desc: 并发写入（每个客户端34G，总计约100G）
+    parameter:
+      clients:
+        - fs1
+        - fs2
+        - fs3
+      filename_prefix: test_100g
+      size: 34G
+      bs: 1M
+      rw: write
+      numjobs: 1
+      verify_data: md5
+      fio_timeout: 1800
+  - step_name: fio_read_clients
+    desc: 并发读取验证
+    parameter:
+      clients:
+        - fs1
+        - fs2
+        - fs3
+      filename_prefix: test_100g
+      size: 34G
+      bs: 1M
+      rw: read
+      numjobs: 1
+      verify_data: md5
+      fio_timeout: 1800

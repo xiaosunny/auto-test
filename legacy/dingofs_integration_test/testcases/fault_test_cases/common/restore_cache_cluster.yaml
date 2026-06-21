@@ -1,0 +1,6 @@
+# 恢复远程缓存集群，并等待当前环境缓存组全部在线。
+- step_name: restore_cache_cluster
+  desc: 恢复缓存集群并验证成员全部在线
+  parameter:
+    group_name: ${cache_group}
+    timeout: 120

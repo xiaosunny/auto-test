@@ -1,0 +1,122 @@
+case_id: TC-CLIENT-CACHE-CONSISTENCY-004
+case_name: local_cache_consistency_unlink_recreate
+run_level: regression
+shared_cache_group: false
+desc: |
+  本地磁盘缓存开启场景：unlink 前先确认本地磁盘缓存已缓存旧内容；
+  unlink 后同名重建，读取必须返回新文件内容，不能返回已删除文件旧内容。
+  本用例不使用共享远程缓存组，cache_group 显式置空；聚焦本地磁盘缓存参与后的内容一致性。
+
+steps:
+- step_name: mount_client
+  desc: 挂载本地磁盘缓存 CTO 模式
+  parameter:
+    client: fs1
+    cleanup_cache_dirs: true
+    override_args:
+      --cache_store: disk
+      --enable_cache: true
+      --enable_stage: true
+      --cache_dir: /tmp/dingofs-client-cache-tests/${run_id}/local_cache_consistency_unlink_recreate
+      --fill_group_cache: false
+      --cache_group: ""
+      --vfs_data_writeback: false
+
+- step_name: verify_mount
+  desc: 验证挂载点可访问
+  parameter:
+    client: fs1
+
+- step_name: mutate_file
+  desc: 写入 v1 数据
+  parameter:
+    client: fs1
+    filename: consistency/unlink_recreate.dat
+    operation: overwrite
+    bs: 1M
+    count: 6
+    checksum_key: consistency/unlink_recreate.dat
+
+- step_name: dd_read_with_verify
+  desc: 首次读取 v1，从后端读取并建立变更前内容基线
+  parameter:
+    client: fs1
+    filename: consistency/unlink_recreate.dat
+    bs: 1M
+    direct: true
+    checksum: true
+    checksum_key: consistency/unlink_recreate.dat
+  verify:
+    object_get: ">0"
+    blockcache_cache: ">0"
+    remotecache_load: "=0"
+
+# - step_name: drop_page_cache
+#   desc: 清理内核页缓存
+#   parameter:
+#     client: fs1
+#     timeout: 120
+
+- step_name: dd_read_with_verify
+  desc: 再次读取 v1，确认变更前内容稳定
+  parameter:
+    client: fs1
+    filename: consistency/unlink_recreate.dat
+    bs: 1M
+    direct: true
+    checksum: true
+    checksum_key: consistency/unlink_recreate.dat
+  verify:
+    blockcache_load: ">0"
+    object_get: "<=4M"
+    remotecache_load: "=0"
+
+- step_name: mutate_file
+  desc: 删除已缓存文件
+  parameter:
+    client: fs1
+    filename: consistency/unlink_recreate.dat
+    operation: unlink
+    checksum_key: consistency/unlink_recreate.dat
+
+- step_name: verify_file_absent
+  desc: 验证删除后路径不存在
+  parameter:
+    client: fs1
+    filename: consistency/unlink_recreate.dat
+
+- step_name: mutate_file
+  desc: 同名重建 v2 数据
+  parameter:
+    client: fs1
+    filename: consistency/unlink_recreate.dat
+    operation: overwrite
+    bs: 1M
+    count: 4
+    checksum_key: consistency/unlink_recreate.dat
+
+# - step_name: drop_page_cache
+#   desc: 清理内核页缓存，避免页缓存掩盖缓存一致性问题
+#   parameter:
+#     client: fs1
+#     timeout: 120
+
+- step_name: dd_read_with_verify
+  desc: 读取必须是重建后的 v2，不能返回已删除的 v1 旧缓存
+  parameter:
+    client: fs1
+    filename: consistency/unlink_recreate.dat
+    bs: 1M
+    direct: true
+    checksum: true
+    checksum_key: consistency/unlink_recreate.dat
+
+- step_name: cleanup_client_data
+  desc: 清理客户端测试数据
+  parameter:
+    client: fs1
+
+- step_name: stop_and_umount
+  desc: 卸载客户端
+  parameter:
+    client: fs1

@@ -1,0 +1,199 @@
+env_126_base:
+  base: null
+  webhook_url: 'https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=9051ba90-dd37-4023-b49f-5db8ce78ac31'
+  clients:
+  - client_count: 1
+    client_conf:
+      --cache_dir: /mnt/disk5/dingo_autotest/local_cache
+      --cache_group: test_cache_group
+      --cache_store: none
+      --fuse_max_threads: 512
+      --log_dir: /mnt/disk5/dingo_autotest/client_log
+      --log_v: 0
+      --vfs_dummy_server_port: 11000
+      --vfs_read_buffer_total_mb: 4000
+      --vfs_read_executor_thread: 32
+    client_conf_path: /mnt/disk5/dingo_autotest/client_conf.conf
+    dingo_tool_path: /home/jenkins/code/dingofs/scripts/docker/rocky9/dingofs/tools/sbin/dingo
+    fs_name: integration-test
+    host: 172.30.14.126
+    mount_path: /mnt/disk5/dingo_autotest/client
+  - client_conf:
+      --cache_dir: /mnt/disk5/dingo_autotest/local_cache
+      --cache_group: test_cache_group
+      --cache_store: none
+      --fuse_max_threads: 512
+      --log_dir: /mnt/disk5/dingo_autotest/client_log
+      --log_v: 0
+      --vfs_dummy_server_port: 11000
+      --vfs_read_buffer_total_mb: 4000
+      --vfs_read_executor_thread: 32
+    client_count: 1
+    dingo_tool_path: /home/jenkins/code/dingofs/scripts/docker/rocky9/dingofs/tools/sbin/dingo
+    fs_name: fs-126-test-2
+    host: 172.30.14.126
+    mount_path: /mnt/disk5/dingo_autotest/client
+  dingo_tool_path: /home/jenkins/code/dingofs/scripts/docker/rocky9/dingofs/tools/sbin/dingo
+  mds_addr: 172.30.14.126:6900,172.30.14.126:6901,172.30.14.126:6902
+  remote_caches:
+  - dingo_tool_path: /home/jenkins/code/dingofs/scripts/docker/rocky9/dingofs/tools/sbin/dingo
+    host: 172.30.14.126
+    remote_cache_conf_path: /mnt/disk1/dingo_autotest/remote_cache_conf.conf
+    remote_cache_conf:
+      --cache_dir: /mnt/disk1/dingo_autotest/remote_cache
+      --cache_size_mb: 102400
+      --group_name: test_cache_group
+      --listen_ip: 172.30.14.126
+      --listen_port: 12000
+      --log_dir: /mnt/disk1/dingo_autotest/remote_cache_log
+      --mds_addrs: 172.30.14.126:6900,172.30.14.126:6901,172.30.14.126:6902,172.30.14.126:6903,172.30.14.126:6904,172.30.14.126:6905,172.30.14.126:6906,172.30.14.126:6907,172.30.14.126:6908
+    remote_cache_count: 1
+  storage:
+    partition_type: hash
+    storage_env: minio
+    storage_type: s3
+  webhook_url: https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=dd79ef00-5356-497e-b886-0fd8e787840f
+env_126_smoke:
+  base: env_126_base
+  run_as_user: jenkins/jenkins123
+  clients:
+  - fs_name: fs-126-test-1
+    mount_path: /mnt/disk5/dingo_autotest/client/smoke1
+    client_conf:
+      --cache_group: test_cache_group
+  - fs_name: fs-126-test-2
+    mount_path: /mnt/disk5/dingo_autotest/client/smoke2
+  remote_caches:
+  - remote_cache_conf:
+      --cache_dir: /mnt/disk1/dingo_autotest/remote_cache
+      --cache_size_mb: 102400
+      --group_name: test_cache_group
+env_126_cache_group_case2:
+  base: env_126_base
+  remote-cache:
+    remote_cache_conf:
+      --group_name: remote_cache_case_2
+      --listen_port: '11102'
+env_126_mds_129_local_cache:
+  base: env_126_base
+  client:
+    client_conf:
+      block_cache.cache_store: disk
+      mds.addr: 172.30.14.129:6900,172.30.14.129:6901,172.30.14.129:6902
+      remote_cache.cache_group: ''
+      remote_cache.mds_addrs: 172.30.14.129:6900,172.30.14.129:6901,172.30.14.129:6902
+env_126_mds_129_local_cache_multi_client:
+  base: env_126_base
+  client:
+    client_conf:
+      block_cache.cache_store: none
+      mds.addr: 172.30.14.126:6900,172.30.14.126:6901,172.30.14.126:6902
+      remote_cache.cache_group: robot_test_cache_group2
+      remote_cache.mds_addrs: 172.30.14.126:6900,172.30.14.126:6901,172.30.14.126:6902
+  hosts:
+  - cache_bin_path: /home/jenkins/.dingofs/bin/dingo-cache
+    cache_log_path: /mnt/disk5/autotest_client_work_mdsv2/autotest_client_logs/robot_test_remote_cache
+    client_bin_path: /home/jenkins/pkg/dingo-fuse
+    client_cache_dirs:
+    - /mnt/disk1/autotest_cache/robot_test
+    - /mnt/disk2/autotest_cache/robot_test
+    - /mnt/disk3/autotest_cache/robot_test
+    client_count: 33
+    client_log_path: /mnt/disk5/autotest_client_work_mdsv2/autotest_client_logs/robot_test
+    host: 172.30.14.126
+    mount_path: /mnt/disk5/autotest_client_work_mdsv2/autotest_client/robot_test
+    remote_cache_count: 3
+    remote_cache_dirs:
+    - /mnt/disk1/autotest_cache/robot_test_remote_cache
+    - /mnt/disk2/autotest_cache/robot_test_remote_cache
+    - /mnt/disk3/autotest_cache/robot_test_remote_cache
+    script_path: /mnt/disk5/autotest_client_work_mdsv2/autotest_run/robot_test
+  - cache_bin_path: /home/jenkins/pkg/dingo-cache
+    cache_log_path: /mnt/disk1/autotest_client_work_mdsv2/autotest_client_logs/robot_test_remote_cache
+    client_bin_path: /home/jenkins/pkg/dingo-fuse
+    client_cache_dirs:
+    - /mnt/disk1/autotest_cache/cache1/robot_test
+    - /mnt/disk1/autotest_cache/cache2/robot_test
+    - /mnt/disk1/autotest_cache/cache3/robot_test
+    client_count: 33
+    client_log_path: /mnt/disk1/autotest_client_work_mdsv2/autotest_client_logs/robot_test
+    host: 172.30.14.128
+    mount_path: /mnt/disk1/autotest_client_work_mdsv2/autotest_client/robot_test
+    remote_cache_count: 3
+    remote_cache_dirs:
+    - /mnt/disk1/autotest_cache/cache1/robot_test/remote_cache
+    - /mnt/disk1/autotest_cache/cache2/robot_test/remote_cache
+    - /mnt/disk1/autotest_cache/cache3/robot_test/remote_cache
+    script_path: /mnt/disk1/autotest_client_work_mdsv2/autotest_run/robot_test
+  - cache_bin_path: /home/jenkins/pkg/dingo-cache
+    cache_log_path: /mnt/disk1/autotest_client_work_mdsv2/autotest_client_logs/robot_test_remote_cache
+    client_bin_path: /home/jenkins/pkg/dingo-fuse
+    client_cache_dirs:
+    - /mnt/disk1/autotest_cache/cache1/robot_test
+    - /mnt/disk1/autotest_cache/cache2/robot_test
+    - /mnt/disk1/autotest_cache/cache3/robot_test
+    client_count: 34
+    client_log_path: /mnt/disk1/autotest_client_work_mdsv2/autotest_client_logs/robot_test
+    host: 172.30.14.129
+    mount_path: /mnt/disk1/autotest_client_work_mdsv2/autotest_client/robot_test
+    remote_cache_count: 3
+    remote_cache_dirs:
+    - /mnt/disk1/autotest_cache/cache1/robot_test/remote_cache
+    - /mnt/disk1/autotest_cache/cache2/robot_test/remote_cache
+    - /mnt/disk1/autotest_cache/cache3/robot_test/remote_cache
+    script_path: /mnt/disk1/autotest_client_work_mdsv2/autotest_run/robot_test
+env_126_mds_129_remote_cache:
+  base: env_126_base
+  client:
+    client_conf:
+      block_cache.cache_store: none
+      mds.addr: 172.30.14.129:6900,172.30.14.129:6901,172.30.14.129:6902
+      remote_cache.cache_group: remote_cache_case_2
+      remote_cache.mds_addrs: 172.30.14.129:6900,172.30.14.129:6901,172.30.14.129:6902
+  remote-cache:
+    remote_cache_conf:
+      --group_name: remote_cache_case_2
+      --listen_port: '11103'
+      --mds_addrs: 172.30.14.129:6900,172.30.14.129:6901,172.30.14.129:6902
+env_126_quota:
+  base: env_126_base
+  clients:
+  - client_conf:
+      --cache_group: quota_test_group
+    client_count: 1
+    fs_name: quota-test-1
+  - client_conf:
+      --cache_group: quota_test_group
+    client_count: 1
+    fs_name: quota-test-2
+  remote_caches:
+  - host: 172.30.14.126
+    remote_cache_conf:
+      --group_name: quota_test_group
+    remote_cache_count: 2
+  storage:
+    storage_env: minio
+env_126_rados:
+  base: env_126_base
+  storage:
+    partition_type: hash
+    storage_type: rados
+env_126_s3:
+  base: env_126_base
+  storage:
+    partition_type: mono
+    storage_type: s3
+env_126_stability:
+  base: env_126_base
+  clients:
+  - client_conf:
+      --cache_group: stability_test_group
+    client_count: 5
+    fs_name: stability-test
+  remote_caches:
+  - host: 172.30.14.126
+    remote_cache_conf:
+      --group_name: stability_test_group
+    remote_cache_count: 4
+  storage:
+    storage_env: sd_quanshan

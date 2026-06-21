@@ -1,0 +1,9 @@
+tools:
+  dingo_bin: /home/sunjj/pkg/dingofs/tools-v2/sbin/dingo
+
+paths:
+  output_dir: output
+  temp_dir: .tmp
+
+logging:
+  level: INFO

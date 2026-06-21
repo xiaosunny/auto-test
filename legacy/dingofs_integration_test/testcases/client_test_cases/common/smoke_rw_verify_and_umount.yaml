@@ -1,0 +1,33 @@
+# 轻量 smoke 公共步骤：1M 基础读写、清理并卸载
+
+- step_name: verify_mount
+  desc: 验证挂载点可正常访问
+  parameter:
+    client: fs1
+
+- step_name: dd_write_with_verify
+  desc: 使用dd往挂载点写入1MB数据，记录checksum并验证写入正常
+  parameter:
+    client: fs1
+    filename: smoke_test.dat
+    bs: 1M
+    count: 1
+    checksum: true
+
+- step_name: dd_read_with_verify
+  desc: 使用dd从挂载点读取数据，验证checksum一致
+  parameter:
+    client: fs1
+    filename: smoke_test.dat
+    bs: 1M
+    checksum: true
+
+- step_name: cleanup_client_data
+  desc: 清理客户端测试数据
+  parameter:
+    client: fs1
+
+- step_name: stop_and_umount
+  desc: 关闭客户端进程并卸载挂载点
+  parameter:
+    client: fs1

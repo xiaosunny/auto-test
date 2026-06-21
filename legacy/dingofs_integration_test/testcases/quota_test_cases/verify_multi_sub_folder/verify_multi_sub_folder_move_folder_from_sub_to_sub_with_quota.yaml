@@ -1,0 +1,69 @@
+case_name: verify_multi_sub_folder_move_folder_from_sub_to_sub_with_quota
+desc: 验证文件系统根目录quota生效
+steps:
+    - step_name: clear_fs
+      desc: 清理文件系统
+    - step_name: create_folder_success
+      desc: 创建子文件夹
+      parameter:
+        path: /
+        name: subfolder_level1
+    - step_name: create_folder_success
+      desc: 创建子文件夹
+      parameter:
+        path: /subfolder_level1
+        name: subfolder_level2
+    - step_name: create_folder_success
+      desc: 创建子文件夹
+      parameter:
+        path: /subfolder_level1
+        name: subfolder_level2_2
+    - step_name: create_folder_success
+      desc: 创建子文件夹
+      parameter:
+        path: /subfolder_level1/subfolder_level2
+        name: testfolder
+    - step_name: set_folder_quota
+      desc: 设置子文件夹quota,capacity=3,inodes=6
+      parameter:
+        client: fs1
+        capacity: 3
+        inodes: 6
+        path: /subfolder_level1/subfolder_level2/testfolder
+    - step_name: set_folder_quota
+      desc: 设置子文件夹quota,capacity=3,inodes=6
+      parameter:
+        client: fs1
+        capacity: 3
+        inodes: 6
+        path: /subfolder_level1/subfolder_level2_2
+    - step_name: set_folder_quota
+      desc: 设置子文件夹quota,capacity=3,inodes=6
+      parameter:
+        client: fs1
+        capacity: 3
+        inodes: 6
+        path: /
+    - step_name: create_file_success
+      desc: 创建文件，用量小于capacity值,创建成功
+      parameter:
+        path: /subfolder_level1/subfolder_level2/testfolder
+        size: 1M
+        name: test.txt
+    - step_name: get_folder_quota
+      desc: 校验目录的quota
+      parameter:
+        client: fs1
+        path: /subfolder_level1/subfolder_level2/testfolder
+      verify:
+        USED: 1.0 MiB
+        IUSED: 2
+    - step_name: move_file_fail
+      desc: 文件从根目录移动到内层文件夹
+      parameter:
+        source_client: fs1
+        source_path: /subfolder_level1/subfolder_level2/testfolder
+        target_client: fs1
+        target_path: /subfolder_level1/subfolder_level2_2/testfolder
+      verify:
+        result: Operation not supported

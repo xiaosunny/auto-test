@@ -1,0 +1,58 @@
+case_id: TC-CLIENT-SMOKE-006
+case_name: smoke_writeback_mount_basic
+run_level: smoke
+desc: 轻量冒烟：writeback 配置挂载后写入1MB数据，卸载flush并重挂载校验数据完整性
+
+steps:
+  - step_name: mount_client
+    desc: Write-back 模式挂载客户端
+    parameter:
+      client: fs1
+      override_args:
+        --cache_store: disk
+        --enable_cache: true
+        --vfs_data_writeback: true
+        --vfs_data_writeback_suffix: ""
+
+  - step_name: verify_mount
+    desc: 验证挂载点可正常访问
+    parameter:
+      client: fs1
+
+  - step_name: dd_write_with_verify
+    desc: 写入1MB可校验数据并记录checksum
+    parameter:
+      client: fs1
+      filename: smoke_writeback.dat
+      bs: 1M
+      count: 1
+      checksum: true
+
+  - step_name: stop_and_umount
+    desc: 卸载客户端，触发writeback flush
+    parameter:
+      client: fs1
+
+  - step_name: mount_client
+    desc: 重新挂载客户端验证writeback数据持久化
+    parameter:
+      client: fs1
+      mode: conf
+
+  - step_name: dd_read_with_verify
+    desc: 重挂载后读取数据并验证checksum一致
+    parameter:
+      client: fs1
+      filename: smoke_writeback.dat
+      bs: 1M
+      checksum: true
+
+  - step_name: cleanup_client_data
+    desc: 清理客户端测试数据
+    parameter:
+      client: fs1
+
+  - step_name: stop_and_umount
+    desc: 卸载挂载点
+    parameter:
+      client: fs1

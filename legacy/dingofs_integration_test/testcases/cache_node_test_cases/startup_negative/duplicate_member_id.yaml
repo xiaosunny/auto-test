@@ -1,0 +1,45 @@
+case_id: TC-CACHE-NODE-NEG-002
+case_name: cache_start_duplicate_member_id
+run_level: regression
+desc: |
+  验证已存在 cache1 member 时，另一个缓存进程使用相同 member_id 启动会失败，
+  且 MDS 中不会出现重复 member_id 记录。
+
+steps:
+  - step_name: start_cache
+    desc: 启动 cache1 注册 runtime member_id
+    parameter:
+      cache: cache1
+      mode: args
+      daemonize: true
+
+  - step_name: start_cache_expect_fail
+    desc: cache2 使用 cache1 的 member_id 启动，预期重复 member_id 失败
+    parameter:
+      cache: cache2
+      mode: args
+      override_args:
+        --id: ${cache1_member_id}
+      timeout: 20
+    verify:
+      process_not_running: true
+      candidate_member_absent: false
+      member_id: ${cache1_member_id}
+      member_id_count: 1
+
+  - step_name: list_cache_members
+    desc: 验证缓存组内仍只有 cache1 一个 online member
+    parameter:
+      expect_group: ${cache_group}
+      expect_count: 1
+      expect_online_count: 1
+      expect_state:
+        cache: cache1
+        state: 1
+      timeout: 30
+
+  - step_name: kill_cache_process
+    desc: 停止 cache1
+    parameter:
+      cache: cache1
+      force: true

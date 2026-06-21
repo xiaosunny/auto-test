@@ -1,0 +1,56 @@
+case_id: TC-CACHE-NODE-DISK-003
+case_name: remote_cache_multi_cache_dirs
+run_level: regression
+desc: |
+  验证 cache node 支持通过逗号分隔的 --cache_dir 配置多个缓存目录。
+  本用例只覆盖 dingo-cache 启动、member 注册和多个 disk cache 实例初始化，
+  不验证客户端 IO 分布策略。
+
+steps:
+  - step_name: start_cache
+    desc: 使用两个 cache_dir 启动 cache1
+    parameter:
+      cache: cache1
+      mode: args
+      daemonize: true
+      args:
+        --cache_dir: ${runtime_tmp_dir}/multi-cache-dir/cache-dir-0,${runtime_tmp_dir}/multi-cache-dir/cache-dir-1
+
+  - step_name: verify_cache_running
+    desc: 验证 cache1 进程已正常启动
+    parameter:
+      cache: cache1
+
+  - step_name: list_cache_members
+    desc: 验证 cache1 已注册到 ${cache_group} 且 online
+    parameter:
+      expect_group: ${cache_group}
+      expect_count: 1
+      expect_online_count: 1
+      expect_state:
+        cache: cache1
+        state: 1
+
+  - step_name: check_cache_var
+    desc: 验证第一个 cache_dir 对应 disk cache 初始化正常
+    parameter:
+      cache: cache1
+      var_name: dingofs_disk_cache_0_cache_full
+      timeout: 15
+    verify:
+      expected_value: "0"
+
+  - step_name: check_cache_var
+    desc: 验证第二个 cache_dir 对应 disk cache 初始化正常
+    parameter:
+      cache: cache1
+      var_name: dingofs_disk_cache_1_cache_full
+      timeout: 15
+    verify:
+      expected_value: "0"
+
+  - step_name: kill_cache_process
+    desc: 停止缓存节点
+    parameter:
+      cache: cache1
+      force: true

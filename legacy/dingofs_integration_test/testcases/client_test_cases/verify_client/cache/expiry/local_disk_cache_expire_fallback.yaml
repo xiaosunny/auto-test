@@ -1,0 +1,136 @@
+case_id: TC-CLIENT-CACHE-012
+case_name: 本地磁盘缓存过期失效后回源并重新缓存
+run_level: regression
+shared_cache_group: false
+desc: |
+  验证客户端本地磁盘缓存过期失效后：
+  本用例不使用共享远程缓存组，cache_group 显式置空，仅验证本地缓存过期后的后端回源路径。
+  1. 首次读取从后端对象存储回源，且不走远程缓存
+  2. 过期前再次读取不再回源对象存储，证明本地缓存可用
+  3. 本地缓存过期后再次回源，随后读取再次不回源，证明重新缓存生效
+
+steps:
+- step_name: mount_client
+  desc: 挂载客户端（仅本地磁盘缓存，CTO 模式）
+  parameter:
+    client: fs1
+    cleanup_cache_dirs: true
+    override_args:
+      --cache_store: disk
+      --enable_cache: true
+      --enable_stage: true
+      --cache_dir: /tmp/dingofs-client-cache-tests/${run_id}/local_disk_cache_expire_fallback
+      --fill_group_cache: false
+      --cache_group: ""
+      --vfs_data_writeback: false
+
+- step_name: verify_mount
+  desc: 验证挂载点可正常访问
+  parameter:
+    client: fs1
+
+- step_name: dd_write_with_verify
+  desc: 写入基准数据到后端对象存储
+  parameter:
+    client: fs1
+    filename: cache_expire_local_disk_${run_id}.dat
+    bs: 1M
+    count: 50
+    checksum: true
+  verify:
+    fuse_write: '>0'
+    object_put: '>0'
+    remotecache_cache: '=0'
+    remotecache_stage: '=0'
+
+# - step_name: drop_page_cache
+#   desc: 清理内核页缓存，强制首次读取走 FUSE/cache 路径
+#   parameter:
+#     client: fs1
+#     timeout: 120
+
+- step_name: dd_read_with_verify
+  desc: 首次读取，从对象存储回源并建立本地缓存基线
+  parameter:
+    client: fs1
+    filename: cache_expire_local_disk_${run_id}.dat
+    bs: 1M
+    direct: true
+    checksum: true
+  verify:
+    object_get: '>0'
+    blockcache_cache: '>0'
+    remotecache_load: '=0'
+
+# - step_name: drop_page_cache
+#   desc: 清理内核页缓存，验证过期前读取不依赖页缓存
+#   parameter:
+#     client: fs1
+#     timeout: 120
+
+- step_name: dd_read_with_verify
+  desc: 过期前读取，验证不再回源对象存储
+  parameter:
+    client: fs1
+    filename: cache_expire_local_disk_${run_id}.dat
+    bs: 1M
+    direct: true
+    checksum: true
+  verify:
+    blockcache_load: '>0'
+    object_get: '<=4M'
+    remotecache_load: '=0'
+
+- step_name: clear_local_cache_via_api
+  desc: 通过客户端 flags API 设置 cache_expire_s=1 并等待本地缓存清理
+  parameter:
+    client: fs1
+    timeout: 120
+
+# - step_name: drop_page_cache
+#   desc: 清理内核页缓存，避免页缓存掩盖本地缓存过期效果
+#   parameter:
+#     client: fs1
+#     timeout: 120
+
+- step_name: dd_read_with_verify
+  desc: 本地缓存过期后读取，从对象存储回源并重新建立本地缓存
+  parameter:
+    client: fs1
+    filename: cache_expire_local_disk_${run_id}.dat
+    bs: 1M
+    direct: true
+    checksum: true
+  verify:
+    object_get: '>0'
+    blockcache_cache: '>0'
+    remotecache_load: '=0'
+
+# - step_name: drop_page_cache
+#   desc: 再次清理内核页缓存，验证重新缓存后的命中路径
+#   parameter:
+#     client: fs1
+#     timeout: 120
+
+- step_name: dd_read_with_verify
+  desc: 重新缓存后读取，验证再次不回源对象存储
+  parameter:
+    client: fs1
+    filename: cache_expire_local_disk_${run_id}.dat
+    bs: 1M
+    direct: true
+    checksum: true
+  verify:
+    blockcache_load: '>0'
+    object_get: '<=4M'
+    remotecache_load: '=0'
+
+- step_name: cleanup_client_data
+  desc: 清理客户端测试数据
+  parameter:
+    client: fs1
+
+- step_name: stop_and_umount
+  desc: 卸载客户端
+  parameter:
+    client: fs1

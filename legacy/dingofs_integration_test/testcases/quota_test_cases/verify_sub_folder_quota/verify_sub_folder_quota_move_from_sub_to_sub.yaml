@@ -1,0 +1,70 @@
+case_name: verify_sub_folder_quota_move_from_sub_to_sub
+desc: 验证quota能正确处理重命名文件
+steps:
+    - step_name: clear_fs
+      desc: 清理文件系统
+    - step_name: create_folder_success
+      desc: 创建子文件夹1
+      parameter:
+        path: /
+        name: subfolder1
+    - step_name: set_folder_quota
+      desc: 设置根目录quota,capacity=3,inodes=6
+      parameter:
+        client: fs1
+        capacity: 3
+        inodes: 6
+        path: /subfolder1
+    - step_name: create_folder_success
+      desc: 创建子文件夹2
+      parameter:
+        path: /
+        name: subfolder2
+    - step_name: set_folder_quota
+      desc: 设置根目录quota,capacity=3,inodes=6
+      parameter:
+        client: fs1
+        capacity: 3
+        inodes: 6
+        path: /subfolder2
+    - step_name: create_file_success
+      desc: 创建文件，用量小于capacity值,创建成功
+      parameter:
+        path: /subfolder1
+        size: 1M
+        name: test.txt
+    - step_name: get_folder_quota
+      desc: 校验根目录的quota
+      parameter:
+        client: fs1
+        path: /subfolder1
+      verify:
+        USED: 1.0 MiB
+        IUSED: 2
+    - step_name: move_file_success
+      desc: 文件从子目录移动到根目录
+      parameter:
+        source_client: fs1
+        source_path: /subfolder1/test.txt
+        target_client: fs1
+        target_path: /subfolder2/test.txt
+    - step_name: sleep
+      desc: 等待quota信息同步
+      parameter:
+        sleep_second: 5
+    - step_name: get_folder_quota
+      desc: 校验根目录的quota
+      parameter:
+        client: fs1
+        path: /subfolder1
+      verify:
+        USED: 0 B
+        IUSED: 1
+    - step_name: get_folder_quota
+      desc: 校验子目录的quota
+      parameter:
+        client: fs1
+        path: /subfolder2
+      verify:
+        USED: 1.0 MiB
+        IUSED: 2

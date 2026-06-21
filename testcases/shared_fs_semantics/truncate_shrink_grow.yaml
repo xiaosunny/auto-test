@@ -1,0 +1,67 @@
+id: regression_truncate_shrink_grow
+title: Truncate shrink grow regression
+description: Verify truncating an existing file down and then growing it back.
+tags:
+  - regression
+  - truncate
+
+variables:
+  file_path: "{run_dir}/regression_truncate_shrink_grow.bin"
+  file_size: 1KiB
+  shrink_size: 512B
+  grow_size: 2KiB
+
+steps:
+  - name: write_file
+    action: file.write
+    params:
+      path: "{variables.file_path}"
+      size: "{variables.file_size}"
+      pattern: zero
+    output: written_file
+    verify:
+      - type: success
+  - name: truncate_shrink
+    action: file.truncate
+    params:
+      path: "{written_file.path}"
+      size: "{variables.shrink_size}"
+    output: shrink_file
+    verify:
+      - type: size_equal
+        actual: "{shrink_file.size}"
+        expected: 512
+  - name: read_shrunk_file
+    action: file.read
+    params:
+      path: "{shrink_file.path}"
+    output: read_shrunk_file
+    verify:
+      - type: size_equal
+        actual: "{read_shrunk_file.size}"
+        expected: 512
+      - type: md5_equal
+        actual: "{read_shrunk_file.md5}"
+        expected: "{shrink_file.md5}"
+  - name: truncate_grow
+    action: file.truncate
+    params:
+      path: "{shrink_file.path}"
+      size: "{variables.grow_size}"
+    output: grown_file
+    verify:
+      - type: size_equal
+        actual: "{grown_file.size}"
+        expected: 2048
+  - name: read_grown_file
+    action: file.read
+    params:
+      path: "{grown_file.path}"
+    output: read_grown_file
+    verify:
+      - type: size_equal
+        actual: "{read_grown_file.size}"
+        expected: 2048
+      - type: md5_equal
+        actual: "{read_grown_file.md5}"
+        expected: "{grown_file.md5}"

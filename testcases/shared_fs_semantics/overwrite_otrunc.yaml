@@ -1,0 +1,45 @@
+id: regression_overwrite_otrunc
+title: Overwrite O_TRUNC regression
+description: Verify overwriting an existing file truncates the previous contents.
+tags:
+  - regression
+  - overwrite
+
+variables:
+  file_path: "{run_dir}/regression_overwrite_otrunc.bin"
+  file_size: 1KiB
+  overwrite_size: 512B
+
+steps:
+  - name: write_file
+    action: file.write
+    params:
+      path: "{variables.file_path}"
+      size: "{variables.file_size}"
+      pattern: zero
+    output: written_file
+    verify:
+      - type: success
+  - name: overwrite_file
+    action: file.overwrite
+    params:
+      path: "{written_file.path}"
+      size: "{variables.overwrite_size}"
+      pattern: zero
+    output: overwritten_file
+    verify:
+      - type: size_equal
+        actual: "{overwritten_file.size}"
+        expected: 512
+  - name: read_overwritten_file
+    action: file.read
+    params:
+      path: "{overwritten_file.path}"
+    output: read_file
+    verify:
+      - type: size_equal
+        actual: "{read_file.size}"
+        expected: 512
+      - type: md5_equal
+        actual: "{read_file.md5}"
+        expected: "{overwritten_file.md5}"

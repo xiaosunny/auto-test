@@ -1,0 +1,9 @@
+tools:
+  dingo_bin: dingo
+
+paths:
+  output_dir: output
+  temp_dir: .tmp
+
+logging:
+  level: INFO

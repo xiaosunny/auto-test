@@ -1,0 +1,76 @@
+case_id: TC-CLIENT-SMOKE-007
+case_name: smoke_fio_rw_pattern
+run_level: smoke
+desc: 轻量冒烟：默认配置挂载后执行单客户端 fio 顺序和随机 I/O 基础链路验证
+
+steps:
+  - step_name: mount_client
+    desc: 默认配置挂载客户端
+    parameter:
+      client: fs1
+      mode: conf
+
+  - step_name: verify_mount
+    desc: 验证挂载点可正常访问
+    parameter:
+      client: fs1
+
+  - step_name: fio_write
+    desc: 顺序写入小文件
+    parameter:
+      client: fs1
+      filename: smoke_fio_seq.dat
+      size: 16M
+      bs: 1M
+      rw: write
+      numjobs: 1
+      fio_timeout: 60
+      direct: false
+      end_fsync: false
+
+  - step_name: fio_read
+    desc: 顺序读取小文件
+    parameter:
+      client: fs1
+      filename: smoke_fio_seq.dat
+      size: 16M
+      bs: 1M
+      rw: read
+      numjobs: 1
+      fio_timeout: 60
+      direct: false
+
+  - step_name: fio_write
+    desc: 随机写入小文件
+    parameter:
+      client: fs1
+      filename: smoke_fio_rand.dat
+      size: 1M
+      bs: 4k
+      rw: randwrite
+      numjobs: 1
+      fio_timeout: 60
+      direct: false
+      end_fsync: false
+
+  - step_name: fio_read
+    desc: 随机读取小文件
+    parameter:
+      client: fs1
+      filename: smoke_fio_rand.dat
+      size: 1M
+      bs: 4k
+      rw: randread
+      numjobs: 1
+      fio_timeout: 60
+      direct: false
+
+  - step_name: cleanup_client_data
+    desc: 清理客户端测试数据
+    parameter:
+      client: fs1
+
+  - step_name: stop_and_umount
+    desc: 卸载挂载点
+    parameter:
+      client: fs1

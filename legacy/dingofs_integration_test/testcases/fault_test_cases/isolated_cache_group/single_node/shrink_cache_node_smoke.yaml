@@ -1,0 +1,104 @@
+case_id: TC-FAULT-CACHE-CLUSTER-SMOKE-001
+case_name: FAULT-CACHE-SMOKE-01 单缓存节点故障恢复轻量冒烟
+run_level: smoke
+shared_cache_group: false
+cache_lifecycle: isolated
+desc: |
+  轻量冒烟：为用例创建独立单节点缓存组，仅启动 cache1 并确认在线后挂载客户端，
+  写入小数据并记录 checksum，停止 cache1 后恢复 cache1，验证数据仍可读取且 checksum 一致。
+
+steps:
+- step_name: start_isolated_cache
+  desc: 启动隔离缓存节点 cache1
+  parameter:
+    cache: cache1
+    group_name: ${cache_group}
+    member_id: ${isolated_cache_member_id}
+    listen_port: ${isolated_cache_port}
+    cleanup_cache_dirs: true
+
+- step_name: wait_cache_members_online
+  desc: 验证独立缓存组中 cache1 在线
+  parameter:
+    group_name: ${cache_group}
+    member_id: ${isolated_cache_member_id}
+    online_count: 1
+    timeout: 60
+  verify:
+    total_count: '1'
+
+- include: common/mount_remote_cache_client_fill.yaml
+
+- step_name: dd_write_with_verify
+  desc: 写入4MB基准数据并记录checksum
+  parameter:
+    client: fs1
+    filename: test_fault_single_cache_smoke.dat
+    bs: 1M
+    count: 4
+    checksum: true
+
+- step_name: stop_isolated_cache
+  desc: 停止隔离缓存节点 cache1（模拟单缓存节点故障）
+  parameter:
+    cache: cache1
+    group_name: ${cache_group}
+    member_id: ${isolated_cache_member_id}
+    listen_port: ${isolated_cache_port}
+
+- step_name: start_isolated_cache
+  desc: 恢复隔离缓存节点 cache1
+  parameter:
+    cache: cache1
+    group_name: ${cache_group}
+    member_id: ${isolated_cache_member_id}
+    listen_port: ${isolated_cache_port}
+    cleanup_cache_dirs: true
+
+- step_name: wait_cache_members_online
+  desc: 验证独立缓存组中 cache1 恢复在线
+  parameter:
+    group_name: ${cache_group}
+    member_id: ${isolated_cache_member_id}
+    online_count: 1
+    timeout: 60
+  verify:
+    total_count: '1'
+
+- step_name: dd_read_with_verify
+  desc: 恢复后再次读取基准数据并验证checksum一致
+  parameter:
+    client: fs1
+    filename: test_fault_single_cache_smoke.dat
+    bs: 1M
+    direct: true
+    checksum: true
+
+- step_name: cleanup_client_data
+  desc: 清理客户端测试数据
+  parameter:
+    client: fs1
+
+- step_name: stop_and_umount
+  desc: 卸载客户端
+  parameter:
+    client: fs1
+
+- step_name: stop_isolated_cache
+  desc: 清理：停止隔离缓存节点 cache1
+  parameter:
+    cache: cache1
+    group_name: ${cache_group}
+    member_id: ${isolated_cache_member_id}
+    listen_port: ${isolated_cache_port}
+
+- step_name: cleanup_isolated_cache_members
+  desc: 清理：非阻塞删除独立缓存组 member 注册
+  parameter:
+    cache: cache1
+    group_name: ${cache_group}
+    member_id: ${isolated_cache_member_id}
+    listen_port: ${isolated_cache_port}
+    timeout: 10
+    wait_offline: false
+    skip_active_without_wait: true

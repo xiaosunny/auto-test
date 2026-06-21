@@ -1,0 +1,85 @@
+case_id: TC-CLIENT-CACHE-002
+case_name: 本地磁盘缓存 | CTO模式
+run_level: regression
+shared_cache_group: false
+desc: |
+  不使用共享远程缓存组，cache_store=disk, enable_cache=true, cache_group=（空）
+  vfs_data_writeback=false（CTO透写模式）
+  写: 数据直接同步写入S3，不经过远程缓存
+  首次读: 缓存未命中，从S3拉取数据
+  第二次读: 清理页缓存后读取不再回源S3，验证本地磁盘缓存链路生效
+
+steps:
+- step_name: mount_client
+  desc: '本地磁盘缓存CTO模式挂载（cache_store=disk, enable_cache=true, writeback=false）'
+  parameter:
+    client: fs1
+    cleanup_cache_dirs: true
+    override_args:
+      --cache_store: disk
+      --enable_cache: true
+      --enable_stage: true
+      --cache_dir: /tmp/dingofs-client-cache-tests/${run_id}/local_disk_cache_cto
+      --fill_group_cache: false
+      --cache_group: ""
+      --vfs_data_writeback: false
+- step_name: verify_mount
+  desc: 验证挂载点可正常访问
+  parameter:
+    client: fs1
+- step_name: dd_write_with_verify
+  desc: '写入: 数据直接同步写入S3'
+  parameter:
+    client: fs1
+    filename: cache_mode_local_disk_cto_${run_id}.dat
+    bs: 1M
+    count: 50
+    checksum: true
+  verify:
+    fuse_write: '>0'
+    object_put: '>0'
+    remotecache_cache: '=0'
+    remotecache_stage: '=0'
+- step_name: drop_page_cache
+  desc: 清理内核页缓存，强制首次读取走 FUSE/cache 路径
+  parameter:
+    client: fs1
+    timeout: 120
+- step_name: dd_read_with_verify
+  desc: '首次读: 缓存未命中，从S3拉取数据并建立本地缓存基线'
+  parameter:
+    client: fs1
+    filename: cache_mode_local_disk_cto_${run_id}.dat
+    bs: 1M
+    direct: false
+    checksum: true
+  verify:
+    object_get: '>0'
+    blockcache_cache: '>0'
+    remotecache_load: '=0'
+- step_name: drop_page_cache
+  desc: 清理内核页缓存，验证第二次读取不依赖页缓存
+  parameter:
+    client: fs1
+    timeout: 120
+- step_name: dd_read_with_verify
+  desc: '第二次读: 不再回源S3，验证本地磁盘缓存链路生效'
+  parameter:
+    client: fs1
+    filename: cache_mode_local_disk_cto_${run_id}.dat
+    bs: 1M
+    direct: false
+    checksum: true
+  verify:
+    blockcache_load: '>0'
+    object_get: '<=4M'
+    remotecache_load: '=0'
+- step_name: cleanup_client_data
+  desc: "清理客户端测试数据"
+  parameter:
+    client: fs1
+
+- step_name: stop_and_umount
+  desc: 卸载客户端
+  parameter:
+    client: fs1

@@ -1,0 +1,60 @@
+case_id: TC-CACHE-NODE-GROUP-001
+case_name: list_cache_groups
+run_level: regression
+desc: 启动3个缓存节点后，验证缓存组列表中存在预期的缓存组
+
+steps:
+  # ── 启动所有缓存节点 ──────────────────────────────────────────────────
+  - step_name: start_cache
+    desc: "通过命令行参数启动缓存节点 cache1（10.220.32.40）"
+    parameter:
+      cache: cache1
+      mode: args
+      daemonize: true
+
+  - step_name: start_cache
+    desc: "启动缓存节点 cache2（10.220.32.41）"
+    parameter:
+      cache: cache2
+      mode: conf
+      daemonize: true
+
+  - step_name: start_cache
+    desc: "启动缓存节点 cache3（10.220.32.42）"
+    parameter:
+      cache: cache3
+      mode: conf
+      daemonize: true
+
+  # ── 查询缓存组列表 ──────────────────────────────────────────────────
+  - step_name: list_cache_groups
+    desc: "查询缓存组列表，验证 ${cache_group} 组存在"
+    parameter:
+      expect_group: ${cache_group}
+
+  # ── 查询缓存成员列表 ──────────────────────────────────────────────────
+  - step_name: list_cache_members
+    desc: "查询缓存成员列表，验证 ${cache_group} 组有3个成员"
+    parameter:
+      expect_group: ${cache_group}
+      expect_count: 3
+      expect_online_count: 3
+
+  # ── 清理 ──────────────────────────────────────────────────────────────
+  - step_name: kill_cache_process
+    desc: "kill cache1 进程"
+    parameter:
+      cache: cache1
+      force: true
+
+  - step_name: kill_cache_process
+    desc: "kill cache2 进程"
+    parameter:
+      cache: cache2
+      force: true
+
+  - step_name: kill_cache_process
+    desc: "kill cache3 进程"
+    parameter:
+      cache: cache3
+      force: true

@@ -1,0 +1,19 @@
+case_id: TC-CLIENT-MOUNT-004
+case_name: TC-CLIENT-EXC-02 挂载时指定不存在的缓存组（启动报错符合预期）
+run_level: regression
+shared_cache_group: false
+cache_lifecycle: none
+desc: |
+  验证挂载客户端时指定一个不存在的缓存组名称，
+  本用例不使用共享远程缓存组，使用 ${nonexistent_cache_group} 验证挂载失败路径。
+  客户端应启动失败并输出相应错误信息，符合预期行为
+
+steps:
+- step_name: mount_client_expect_fail
+  desc: 使用不存在的缓存组挂载，期望报错
+  parameter:
+    client: fs1
+    override_args:
+      --cache_group: ${nonexistent_cache_group}
+  verify:
+    stderr_contains: "Fail to sync members from mds"

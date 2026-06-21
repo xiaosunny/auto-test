@@ -1,0 +1,13 @@
+case_id: TC-CLIENT-SMOKE-004
+case_name: smoke_rw_basic_1m
+run_level: smoke
+desc: 轻量冒烟：默认配置挂载后执行1MB基础读写并正常卸载
+
+steps:
+  - step_name: mount_client
+    desc: 默认配置挂载客户端
+    parameter:
+      client: fs1
+      mode: conf
+
+  - include: common/smoke_rw_verify_and_umount.yaml

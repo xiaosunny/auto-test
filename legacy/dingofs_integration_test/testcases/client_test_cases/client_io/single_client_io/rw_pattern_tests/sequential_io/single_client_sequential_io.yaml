@@ -1,0 +1,25 @@
+case_id: TC-CLIENT-IO-SC-001
+case_name: TC-SC-01 Single-Client Sequential I/O Test
+run_level: regression
+desc: 单客户端顺序读写测试
+steps:
+  - step_name: fio_write
+    desc: 顺序写入
+    parameter:
+      client: fs1
+      filename: single_seq_test.dat
+      size: 1G
+      bs: 1M
+      rw: write
+      numjobs: 1
+      verify_data: md5
+  - step_name: fio_read
+    desc: 顺序读取
+    parameter:
+      client: fs1
+      filename: single_seq_test.dat
+      size: 1G
+      bs: 1M
+      rw: read
+      numjobs: 1
+      verify_data: md5

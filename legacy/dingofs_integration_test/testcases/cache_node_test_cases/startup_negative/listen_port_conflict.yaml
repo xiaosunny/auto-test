@@ -1,0 +1,48 @@
+case_id: TC-CACHE-NODE-NEG-003
+case_name: cache_start_listen_port_conflict
+run_level: regression
+desc: |
+  验证同一主机同一 listen_port 已被 cache1 占用时，第二个 dingo-cache 进程启动失败，
+  且不会注册候选 member。
+
+steps:
+  - step_name: start_cache
+    desc: 启动 cache1 占用 runtime listen_port
+    parameter:
+      cache: cache1
+      mode: args
+      daemonize: true
+
+  - step_name: start_cache_expect_fail
+    desc: 使用相同 listen_port 和不同 member_id 再次启动，预期端口冲突失败
+    parameter:
+      cache: cache1
+      mode: args
+      override_args:
+        --id: 00000000-0000-4000-8000-000000000201
+        --cache_dir: ${cache1_cache_dir}-port-conflict
+        --log_dir: ${cache1_log_dir}-port-conflict
+      timeout: 20
+    verify:
+      process_not_running: true
+      candidate_member_absent: true
+      failure_reason_contains_any:
+        - "Fail to listen"
+      failure_reason_window_s: 120
+
+  - step_name: list_cache_members
+    desc: 验证缓存组内仍只有 cache1 一个 online member
+    parameter:
+      expect_group: ${cache_group}
+      expect_count: 1
+      expect_online_count: 1
+      expect_state:
+        cache: cache1
+        state: 1
+      timeout: 30
+
+  - step_name: kill_cache_process
+    desc: 停止 cache1
+    parameter:
+      cache: cache1
+      force: true

@@ -1,0 +1,61 @@
+id: remote_cache_node_recover
+title: Stop and recover a remote cache node
+description: Stop a cache node, verify IO while the member is down, then recover and read again.
+tags:
+  - remote_cache
+  - fault
+
+resource_policy:
+  isolation: exclusive
+
+variables:
+  cache_node: cache-1
+  file_path: "{run_dir}/remote_cache_node_recover.bin"
+  file_size: 1KiB
+
+steps:
+  - name: stop_cache
+    action: cache.stop_node
+    params:
+      cache_node: "{variables.cache_node}"
+    verify:
+      - type: cache_node_down
+  - name: write_during_cache_down
+    action: file.write
+    params:
+      client: client-1
+      path: "{variables.file_path}"
+      size: "{variables.file_size}"
+      pattern: zero
+    output: outage_file
+    verify:
+      - type: success
+      - type: io_success_during_cache_node_failure
+  - name: read_during_cache_down
+    action: file.read
+    params:
+      client: client-1
+      path: "{outage_file.path}"
+    output: outage_read
+    verify:
+      - type: md5_equal
+        actual: "{outage_read.md5}"
+        expected: "{outage_file.md5}"
+      - type: io_success_during_cache_node_failure
+  - name: start_cache
+    action: cache.start_node
+    params:
+      cache_node: "{variables.cache_node}"
+    verify:
+      - type: cache_node_ready
+  - name: read_after_cache_recover
+    action: file.read
+    params:
+      client: client-1
+      path: "{outage_file.path}"
+    output: recovered_read
+    verify:
+      - type: md5_equal
+        actual: "{recovered_read.md5}"
+        expected: "{outage_file.md5}"
+      - type: io_success_after_cache_node_recover

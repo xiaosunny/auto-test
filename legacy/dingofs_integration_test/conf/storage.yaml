@@ -1,0 +1,54 @@
+'sd':
+  s3: 
+    s3_ak: 'BHFE6CXTJY4QGQ3T94OJ'
+    s3_sk: 'UsTvm61UXqGgwqeStRwyEqHqc3DfXMK8QwN9jVck'
+    s3_endpoint: 'http://10.220.32.43:8082'
+    s3_bucketname: 'dingofs-d'
+  rados:
+    rados_username: 'client.rados-rgw'
+    rados_key: 'AQB4w0toE2SbFxAA/pluxtya9+1pH9GCrFgnKg=='
+    rados_mon: '10.220.32.10:6789,10.220.32.11:6789,10.220.32.12:6789,10.220.32.13:6789,10.220.32.14:6789'
+    rados_poolname: 'rados.rgw.buckets.data'
+    rados_clustername: '897df2ce-b2f2-11ef-bc4b-98039bbbb778'
+'jgy_new':
+  s3:
+    s3_ak: 'MM02JDCKZQA1SHYYX36O'
+    s3_sk: 'SkUwWXbCpCG2feDng5nSeSC5BAScBN01ls2cQYvy'
+    s3_endpoint: 'http://10.220.88.21:8080'
+    s3_bucketname: 'dingofs'
+  rados:
+    rados_username: 'client.rados-test'
+    rados_key: 'AQDH6p5o1j6NCxAAfd2RuCNzBxW12QL9f8RUGw=='
+    rados_mon: '10.220.88.21:3300,10.220.88.22:3300,10.220.88.23:3300'
+    rados_poolname: 'dingofs-rados'
+    rados_clustername: 'fac3e6e0-79a4-11f0-9663-6891d06cb3a4'
+'jgy_test':
+  s3:
+    s3_ak: 'VOE2PDYUV6Z0ZW1412C7'
+    s3_sk: 'em8420loOniOH5vn7xkzgChAGAMyz9g1A7z2kr7S'
+    s3_endpoint: 'http://s3.aurora.zetyun.cn:8082'
+    s3_bucketname: 'dingofs'
+  rados:
+    rados_username: 'client.rados-rgw'
+    rados_key: 'AQARxmxooa8/LxAA/DIbDyh1JRkFfMrbw5hvJQ=='
+    rados_mon: '100.64.0.21:6789,100.64.0.22:6789,100.64.0.23:6789'
+    rados_poolname: 'rados.rgw.buckets.data'
+    rados_clustername: '845c95a2-1e68-11f0-9819-c470bdec26f1'
+'minio':
+  s3:
+    s3_ak: 'lu7k2R6r9KhfGxUcA08N'
+    s3_sk: 'dYVeLyZa8eaLgMi3KxUFwFxaZOEaWCxmDfW9H9tr'
+    s3_endpoint: 'http://172.30.14.126:9198'
+    s3_bucketname: 'dingofs'
+'sd_hunshan':
+  s3: 
+    s3_ak: 'XBU7M18UEHVTTVRGG8AS'
+    s3_sk: '5rYgzEZ3R2mXx93flVf6BoMqflfkqaf7dzsndrhT'
+    s3_endpoint: 'http://s3.dingofs.alayanew.com:8081'
+    s3_bucketname: 'dingofs'
+'sd_quanshan':
+  s3: 
+    s3_ak: 'BHFE6CXTJY4QGQ3T94OJ'
+    s3_sk: 'UsTvm61UXqGgwqeStRwyEqHqc3DfXMK8QwN9jVck'
+    s3_endpoint: 'http://10.220.32.43:8082'
+    s3_bucketname: 'dingofs-dgy'

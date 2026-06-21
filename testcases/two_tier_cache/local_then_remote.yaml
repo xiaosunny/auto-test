@@ -1,0 +1,31 @@
+id: two_tier_local_then_remote
+title: Two tier local then remote seed
+description: Seed YAML case for framework loading and baseline read verification.
+tags:
+  - two_tier_cache
+  - remote_cache
+  - local_cache
+
+variables:
+  file_path: "{run_dir}/two_tier_local_then_remote.bin"
+  file_size: 1KiB
+
+steps:
+  - name: write_file
+    action: file.write
+    params:
+      path: "{variables.file_path}"
+      size: "{variables.file_size}"
+      pattern: zero
+    output: written_file
+    verify:
+      - type: success
+  - name: read_file
+    action: file.read
+    params:
+      path: "{written_file.path}"
+    output: read_file
+    verify:
+      - type: md5_equal
+        actual: "{read_file.md5}"
+        expected: "{written_file.md5}"

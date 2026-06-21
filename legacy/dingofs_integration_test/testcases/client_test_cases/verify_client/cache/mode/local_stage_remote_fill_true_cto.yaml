@@ -1,0 +1,79 @@
+case_id: TC-CLIENT-CACHE-006
+case_name: 本地stage+远程缓存（不开启本地cache读取） | fill=True | cto
+run_level: nightly
+desc: |
+  cache_store=disk, enable_cache=false, enable_stage=true, cache_group=环境共享远程缓存组
+  fill_group_cache=true, vfs_data_writeback=false
+  写: 写入S3，异步cache到远程缓存
+  首次读: 从remotecache中load读取，命中率100%
+  第二次读: 从分布式缓存load
+
+steps:
+
+- step_name: mount_client
+  desc: "挂载客户端 (本地stage+远程缓存, fill=true, cto)"
+  parameter:
+    client: fs1
+    override_args:
+      --cache_store: disk
+      --enable_cache: false
+      --enable_stage: true
+      --fill_group_cache: true
+      --vfs_data_writeback: false
+
+- step_name: verify_mount
+  desc: "验证挂载点可正常访问"
+  parameter:
+    client: fs1
+
+- step_name: dd_write_with_verify
+  desc: "写入: 数据进入FUSE(fuse_write>0)，异步写入远程缓存(remotecache_cache>0)，不写本地缓存"
+  parameter:
+    client: fs1
+    filename: cache_mode_local_stage_remote_fill_true_cto_${run_id}.dat
+    bs: 1M
+    count: 50
+    checksum: true
+  verify:
+    fuse_write: ">0"
+    object_put: ">0"
+    remotecache_cache: ">0"
+    remotecache_stage: "=0"
+    blockcache_stage: "=0"
+    blockcache_cache: "=0"
+
+- step_name: dd_read_with_verify
+  desc: "首次读: 预期从远程缓存load，命中率100%，不从S3/本地缓存读"
+  parameter:
+    client: fs1
+    filename: cache_mode_local_stage_remote_fill_true_cto_${run_id}.dat
+    bs: 1M
+    direct: true
+    checksum: true
+  verify:
+    remotecache_load: ">0"
+    remotecache_hit: "100.0%"
+    object_get: "=0"
+    blockcache_load: "=0"
+- step_name: dd_read_with_verify
+  desc: '第二次读: 不清理缓存，从分布式缓存load（iflag=direct绕过页缓存）'
+  parameter:
+    client: fs1
+    filename: cache_mode_local_stage_remote_fill_true_cto_${run_id}.dat
+    bs: 1M
+    direct: true
+    checksum: true
+  verify:
+    remotecache_load: '>0'
+    object_get: '=0'
+    blockcache_load: '=0'
+
+- step_name: cleanup_client_data
+  desc: "清理客户端测试数据"
+  parameter:
+    client: fs1
+
+- step_name: stop_and_umount
+  desc: "卸载客户端"
+  parameter:
+    client: fs1

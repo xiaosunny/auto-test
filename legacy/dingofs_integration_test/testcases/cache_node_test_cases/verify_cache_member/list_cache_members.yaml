@@ -1,0 +1,60 @@
+case_id: TC-CACHE-NODE-MEMBER-001
+case_name: list_cache_members
+run_level: regression
+desc: 启动缓存节点后，验证缓存成员列表查询功能，包括按 group 过滤和成员数量校验
+
+steps:
+  - step_name: start_cache
+    desc: "启动缓存节点 cache1"
+    parameter:
+      cache: cache1
+      mode: conf
+      daemonize: true
+
+  - step_name: start_cache
+    desc: "启动缓存节点 cache2"
+    parameter:
+      cache: cache2
+      mode: conf
+      daemonize: true
+
+  # 查询成员列表（按 expect_group 过滤）
+  - step_name: list_cache_members
+    desc: "查询缓存成员，验证 ${cache_group} 组有2个成员"
+    parameter:
+      expect_group: ${cache_group}
+      expect_count: 2
+      expect_online_count: 2
+
+  # 启动第3个节点后验证增加
+  - step_name: start_cache
+    desc: "启动缓存节点 cache3"
+    parameter:
+      cache: cache3
+      mode: conf
+      daemonize: true
+
+  - step_name: list_cache_members
+    desc: "验证新增后 ${cache_group} 组有3个成员"
+    parameter:
+      expect_group: ${cache_group}
+      expect_count: 3
+      expect_online_count: 3
+
+  - step_name: kill_cache_process
+    desc: "kill cache1 进程"
+    parameter:
+      cache: cache1
+      force: true
+
+  - step_name: kill_cache_process
+    desc: "kill cache2 进程"
+    parameter:
+      cache: cache2
+      force: true
+
+  - step_name: kill_cache_process
+    desc: "kill cache3 进程"
+    parameter:
+      cache: cache3
+      force: true

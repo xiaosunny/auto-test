@@ -1,0 +1,11 @@
+# 轻量 smoke 公共步骤：只验证挂载点可访问并卸载
+
+- step_name: verify_mount
+  desc: 验证挂载点可正常访问
+  parameter:
+    client: fs1
+
+- step_name: stop_and_umount
+  desc: 关闭客户端进程并卸载挂载点
+  parameter:
+    client: fs1

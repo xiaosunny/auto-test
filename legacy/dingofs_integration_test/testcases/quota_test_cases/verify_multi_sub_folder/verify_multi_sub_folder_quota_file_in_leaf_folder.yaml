@@ -1,0 +1,62 @@
+case_name: verify_multi_sub_folder_quota_file_in_leaf_folder
+desc: 验证文件系统根目录quota生效
+steps:
+    - step_name: clear_fs
+      desc: 清理文件系统
+    - step_name: create_folder_success
+      desc: 创建子文件夹
+      parameter:
+        path: /
+        name: subfolder_level1
+    - step_name: create_folder_success
+      desc: 创建子文件夹
+      parameter:
+        path: /subfolder_level1
+        name: subfolder_level2
+    - step_name: set_folder_quota
+      desc: 设置子文件夹quota,capacity=3,inodes=6
+      parameter:
+        client: fs1
+        capacity: 3
+        inodes: 6
+        path: /subfolder_level1/subfolder_level2
+    - step_name: create_file_success
+      desc: 创建文件，用量小于capacity值,创建成功
+      parameter:
+        path: /subfolder_level1/subfolder_level2
+        size: 1G
+    - step_name: get_folder_quota
+      desc: 校验目录的quota
+      parameter:
+        client: fs1
+        path: /subfolder_level1/subfolder_level2
+      verify:
+        USED: 1.0 GiB
+        IUSED: 2
+    - step_name: create_file_success
+      desc: 创建文件，用量小于capacity值，创建成功
+      parameter:
+        path: /subfolder_level1/subfolder_level2
+        size: 1G
+    - step_name: create_file_success
+      desc: 创建文件，用量等于capacity值，创建成功
+      parameter:
+        path: /subfolder_level1/subfolder_level2
+        size: 1G
+    - step_name: create_file_fail
+      desc: 创建文件，用量大于capacity值，创建失败
+      parameter:
+        path: /subfolder_level1/subfolder_level2
+        size: 1G
+    - step_name: create_folder_success
+      desc: 创建文件夹成功，用量等于inodes
+      parameter:
+        #client: fs1
+        path: /subfolder_level1/subfolder_level2
+        folder_name: folder1
+    - step_name: create_folder_fail
+      desc: 创建文件夹失败,用量大于inodes
+      parameter:
+        #client: fs1
+        path: /subfolder_level1/subfolder_level2
+        folder_name: folder2

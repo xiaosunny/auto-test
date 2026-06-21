@@ -1,0 +1,48 @@
+case_name: verify_sub_folder_quota_delete_recreate_sub_folder
+desc: 验证quota能正确处理删除文件夹后，重建文件夹
+steps:
+    - step_name: clear_fs
+      desc: 清理文件系统
+    - step_name: create_folder_success
+      desc: 创建子文件夹
+      parameter:
+        path: /
+        name: subfolder
+    - step_name: set_folder_quota
+      desc: 设置子文件夹quota,capacity=1,inodes=2
+      parameter:
+        client: fs1
+        capacity: 1
+        inodes: 2
+        path: /subfolder
+    - step_name: create_folder_success
+      desc: 创建文件，用量等于inodes值,创建成功
+      parameter:
+        path: /subfolder
+        name: subfolder_level2_1
+    - step_name: create_folder_fail
+      desc: 创建文件，用量大于inodes值,创建失败
+      parameter:
+        path: /subfolder
+        name: subfolder_level2_2
+    - step_name: delete_file
+      desc: 删除文件夹
+      parameter:
+        path: /
+        name: subfolder
+    - step_name: create_folder_success
+      desc: 创建子文件夹
+      parameter:
+        path: /
+        name: subfolder
+    - step_name: create_file_success
+      desc: 创建文件，新文件夹没有限制,创建成功
+      parameter:
+        path: /subfolder
+        size: 1M
+        name: test.txt
+    - step_name: create_folder_success
+      desc: 创建文件，新文件夹没有限制,创建成功
+      parameter:
+        path: /subfolder
+        name: subfolder_level2

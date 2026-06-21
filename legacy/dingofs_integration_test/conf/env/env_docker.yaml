@@ -1,0 +1,37 @@
+env_126_docker_base:
+  base: null
+  webhook_url: 'https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=9051ba90-dd37-4023-b49f-5db8ce78ac31'
+  mds_addr: 172.30.14.126:6900,172.30.14.126:6901,172.30.14.126:6902
+  storage:
+    partition_type: hash
+    storage_env: minio
+    storage_type: s3
+  clients:
+  - client_count: 1
+    client_conf:
+      --cache_dir: /dingofs/local_cache/cache1
+      --cache_store: disk
+      --fuse_max_threads: 512
+      --log_dir: /dingofs/client_log
+      --log_v: 0
+      --vfs_dummy_server_port: 11000
+      --vfs_read_buffer_total_mb: 4000
+      --vfs_read_executor_thread: 32
+    dingo_tool_path: /usr/local/bin/dingo
+    fs_name: fs-docker-test-1
+    host: localhost
+    mount_path: /dingofs/client
+  - client_count: 1
+    client_conf:
+      --cache_dir: /dingofs/local_cache/cache2
+      --cache_store: disk
+      --fuse_max_threads: 512
+      --log_dir: /dingofs/client_log
+      --log_v: 0
+      --vfs_dummy_server_port: 11000
+      --vfs_read_buffer_total_mb: 4000
+      --vfs_read_executor_thread: 32
+    dingo_tool_path: /usr/local/bin/dingo
+    fs_name: fs-docker-test-2
+    host: localhost
+    mount_path: /dingofs/client

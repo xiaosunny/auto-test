@@ -1,0 +1,27 @@
+case_id: TC-CACHE-NODE-NEG-005
+case_name: cache_start_cache_dir_permission_denied
+run_level: regression
+desc: |
+  验证 dingo-cache 启动时 cache_dir 无访问权限会记录明确失败原因，
+  且不会注册异常 member。当前产品行为下进程可能短暂或持续存活，
+  用例结束时由框架清理候选进程。
+
+steps:
+  - step_name: start_cache_expect_fail
+    desc: cache_dir 权限为 000 时启动失败
+    parameter:
+      cache: cache1
+      mode: args
+      prepare_cache_dir:
+        type: directory
+        mode: "000"
+      timeout: 20
+      post_start_wait_s: 8
+    verify:
+      process_not_running: false
+      candidate_member_absent: true
+      failure_reason_contains_any:
+        - Permission denied
+        - permission denied
+        - access denied
+        - operation not permitted

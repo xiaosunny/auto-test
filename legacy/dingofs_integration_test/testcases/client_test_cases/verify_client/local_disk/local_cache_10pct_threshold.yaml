@@ -1,0 +1,84 @@
+case_id: TC-CLIENT-DISK-001
+case_name: local_cache_10pct_threshold
+run_level: nightly
+shared_cache_group: false
+desc: |
+  客户端本地 cache 磁盘压力测试：构造 cache_dir 所在磁盘剩余低于 10% 的场景。
+  本用例不使用共享远程缓存组，cache_group 显式置空，仅验证低剩余空间下客户端读写仍可用且数据一致。
+  本用例使用执行器自动创建的 loop 设备作为 --cache_dir 所在文件系统，不使用固定 /tmp 路径。
+  验证点：
+    - 挂载参数自动注入运行时唯一 cache_dir
+    - 本地 cache 磁盘低剩余空间条件下仍可完成读写 IO
+    - statvfs 验证测试磁盘剩余空间低于目标阈值
+
+steps:
+  - step_name: setup_test_disk
+    desc: 创建 500MB 客户端本地 cache 测试磁盘
+    parameter:
+      client: fs1
+      size_mb: 500
+
+  - step_name: fill_test_disk
+    desc: 填充磁盘使 f_bfree 低于 10% 阈值
+    parameter:
+      client: fs1
+      free_space_ratio: 0.08
+      min_free_mb: 10
+
+  - step_name: mount_client
+    desc: 挂载客户端并将本地 cache_dir 指向测试磁盘
+    parameter:
+      client: fs1
+      disk_resource: true
+      override_args:
+        --cache_store: disk
+        --enable_cache: true
+        --enable_stage: false
+        --cache_group: ""
+        --fill_group_cache: false
+        --free_space_ratio: 0.10
+
+  - step_name: verify_mount
+    desc: 验证挂载点可访问
+    parameter:
+      client: fs1
+
+  - step_name: dd_write_with_verify
+    desc: 写入可校验数据，保证场景包含真实客户端 IO
+    parameter:
+      client: fs1
+      filename: local_cache_10pct_threshold.dat
+      bs: 1M
+      count: 8
+      checksum: sha256
+
+  - step_name: dd_read_with_verify
+    desc: 使用 direct 读取并校验数据完整性；本地 cache 磁盘压力下读取仍应成功
+    parameter:
+      client: fs1
+      filename: local_cache_10pct_threshold.dat
+      bs: 1M
+      direct: true
+      checksum: sha256
+
+  - step_name: check_test_disk_usage
+    desc: 验证测试磁盘剩余空间低于 10% 阈值
+    parameter:
+      client: fs1
+    verify:
+      free_ratio_max: 0.10
+
+  - step_name: cleanup_client_data
+    desc: 清理客户端测试数据
+    parameter:
+      client: fs1
+
+  - step_name: stop_and_umount
+    desc: 卸载客户端
+    parameter:
+      client: fs1
+
+  - step_name: cleanup_test_disk
+    desc: 清理客户端测试磁盘
+    parameter:
+      client: fs1

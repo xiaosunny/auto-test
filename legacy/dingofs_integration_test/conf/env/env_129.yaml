@@ -1,0 +1,22 @@
+env_129_base:
+  base: null
+  client:
+    bin_path: /home/jenkins/pkgs/dingo-fuse
+    client_conf:
+      mds.addr: 172.30.14.129:6900,172.30.14.129:6901,172.30.14.129:6902
+    fs_name: robot-test
+    log_path: /mnt/disk1/autotest_client_work/autotest_client/logs/robot_test
+    mount_path: /mnt/disk1/autotest_client_work/autotest_client/robot_test
+    script_path: /mnt/disk1/autotest_client_work/autotest_run/robot_test
+  dingo_tool_path: /home/jenkins/pkgs/dingo
+  remote-cache:
+    bin_path: /home/jenkins/pkgs/dingo-cache
+    deploy_path: /mnt/disk1/remote_cache/robot_test_cache_remote
+    remote_cache_conf:
+      --group.name: robot_test_cache_group
+      --listen_port: '11100'
+      --mds_addrs: 172.30.14.129:6900,172.30.14.129:6901,172.30.14.129:6902
+  storage:
+    partition_type: mono
+    storage_env: sd_hunshan
+    storage_type: s3

@@ -1,0 +1,116 @@
+case_id: TC-CLIENT-MOUNT-005
+case_name: TC-CLIENT-EXC-03 缓存组无 online 成员时客户端挂载验证
+run_level: regression
+shared_cache_group: false
+cache_lifecycle: isolated
+desc: |
+  启动单个远程缓存节点使 MDS 中存在 cache member，随后 kill 缓存进程，
+  验证 dingo cache member list 中该缓存组仍有成员但 online 成员数为 0。
+  本用例不使用共享远程缓存组，使用隔离缓存组 ${isolated_cache_group} 自管理缓存生命周期。
+  在该状态下客户端指定该缓存组应仍可启动挂载，最后删除 offline member
+  注册信息并验证该缓存组没有任何残留成员。
+
+steps:
+- step_name: stop_isolated_cache
+  desc: "预清理：停止隔离缓存节点"
+  parameter:
+    cache: cache1
+    group_name: ${isolated_cache_group}
+    member_id: ${isolated_cache_member_id}
+    listen_port: ${isolated_cache_port}
+
+- step_name: cleanup_isolated_cache_members
+  desc: "预清理：删除专用缓存组历史残留 member"
+  parameter:
+    cache: cache1
+    group_name: ${isolated_cache_group}
+    member_id: ${isolated_cache_member_id}
+    listen_port: ${isolated_cache_port}
+    timeout: 180
+    wait_offline: true
+
+- step_name: verify_cache_member
+  desc: "预清理后专用缓存组没有任何残留成员"
+  parameter:
+    group_name: ${isolated_cache_group}
+    member_id: ${isolated_cache_member_id}
+    timeout: 30
+  verify:
+    total_count: '=0'
+    online_count: '=0'
+
+- step_name: start_isolated_cache
+  desc: "启动隔离缓存节点 cache1"
+  parameter:
+    cache: cache1
+    group_name: ${isolated_cache_group}
+    member_id: ${isolated_cache_member_id}
+    listen_port: ${isolated_cache_port}
+
+- step_name: verify_cache_member
+  desc: "验证缓存组已有 1 个 online 成员"
+  parameter:
+    group_name: ${isolated_cache_group}
+    member_id: ${isolated_cache_member_id}
+    timeout: 60
+  verify:
+    total_count: '1'
+    online_count: '1'
+
+- step_name: stop_isolated_cache
+  desc: "kill 隔离缓存节点 cache1"
+  parameter:
+    cache: cache1
+    group_name: ${isolated_cache_group}
+    member_id: ${isolated_cache_member_id}
+    listen_port: ${isolated_cache_port}
+
+- step_name: verify_cache_member
+  desc: "验证缓存组有离线成员且没有 online 成员"
+  parameter:
+    group_name: ${isolated_cache_group}
+    member_id: ${isolated_cache_member_id}
+    timeout: 120
+  verify:
+    total_count: '>0'
+    online_count: '=0'
+
+- step_name: mount_client
+  desc: "无 online cache member 时客户端仍可挂载"
+  parameter:
+    client: fs1
+    override_args:
+      --cache_store: none
+      --enable_cache: false
+      --enable_stage: true
+      --cache_group: ${isolated_cache_group}
+
+- step_name: verify_mount
+  desc: "验证挂载点可访问"
+  parameter:
+    client: fs1
+
+- step_name: stop_and_umount
+  desc: "卸载客户端"
+  parameter:
+    client: fs1
+
+- step_name: cleanup_isolated_cache_members
+  desc: "删除离线 cache member 注册信息"
+  parameter:
+    cache: cache1
+    group_name: ${isolated_cache_group}
+    member_id: ${isolated_cache_member_id}
+    listen_port: ${isolated_cache_port}
+    timeout: 180
+    wait_offline: true
+
+- step_name: verify_cache_member
+  desc: "验证缓存组没有任何残留成员"
+  parameter:
+    group_name: ${isolated_cache_group}
+    member_id: ${isolated_cache_member_id}
+    timeout: 30
+  verify:
+    total_count: '=0'
+    online_count: '=0'

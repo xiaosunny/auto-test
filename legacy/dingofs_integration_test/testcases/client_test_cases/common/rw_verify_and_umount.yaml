@@ -1,0 +1,35 @@
+# 公共步骤模板：挂载验证 + dd 读写 + 卸载
+# 在测试用例中通过 `- include: common/rw_verify_and_umount.yaml` 引用
+
+- step_name: verify_mount
+  desc: 验证挂载点可正常访问
+  parameter:
+    client: fs1
+
+- step_name: dd_write_with_verify
+  desc: 使用dd往挂载点写入100MB可校验数据，记录checksum
+  parameter:
+    client: fs1
+    filename: test_write.dat
+    bs: 1M
+    count: 100
+    checksum: sha256
+
+- step_name: dd_read_with_verify
+  desc: 使用dd从挂载点读取数据，验证checksum一致
+  parameter:
+    client: fs1
+    filename: test_write.dat
+    bs: 1M
+    direct: true
+    checksum: sha256
+
+- step_name: cleanup_client_data
+  desc: "清理客户端测试数据"
+  parameter:
+    client: fs1
+
+- step_name: stop_and_umount
+  desc: 关闭客户端进程并卸载挂载点
+  parameter:
+    client: fs1

@@ -1,0 +1,25 @@
+case_id: TC-CLIENT-IO-SC-005
+case_name: TC-SC-05 Single-Client 256K Block Size Test
+run_level: regression
+desc: 单客户端使用256K块大小读写测试
+steps:
+  - step_name: fio_write
+    desc: 写入256K块测试文件
+    parameter:
+      client: fs1
+      filename: single_test_256k.dat
+      size: 1G
+      bs: 256k
+      rw: write
+      numjobs: 1
+      verify_data: md5
+  - step_name: fio_read
+    desc: 读取256K块测试文件
+    parameter:
+      client: fs1
+      filename: single_test_256k.dat
+      size: 1G
+      bs: 256k
+      rw: read
+      numjobs: 1
+      verify_data: md5

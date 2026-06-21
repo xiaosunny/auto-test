@@ -1,0 +1,117 @@
+case_id: TC-FAULT-CACHE-CLUSTER-002
+case_name: FAULT-CACHE-02 缓存节点权重归零验证流量转移
+run_level: regression
+shared_cache_group: false
+desc: |
+  验证 cache1 权重设为 0 后，该节点不再承载远程缓存数据，流量转移到 cache2/cache3。
+  基线权重显式初始化为 cache1=100, cache2=300, cache3=300。
+
+steps:
+- include: common/prepare_cache_cluster.yaml
+- include: common/mount_remote_cache_client_fill.yaml
+
+- step_name: set_cache_weight
+  desc: 初始化 cache1 权重为 100
+  parameter:
+    cache: cache1
+    weight: 100
+
+- step_name: set_cache_weight
+  desc: 初始化 cache2 权重为 300
+  parameter:
+    cache: cache2
+    weight: 300
+
+- step_name: set_cache_weight
+  desc: 初始化 cache3 权重为 300
+  parameter:
+    cache: cache3
+    weight: 300
+
+- step_name: verify_cache_member
+  desc: 验证 cache1 初始权重为 100
+  parameter:
+    group_name: ${cache_group}
+    cache: cache1
+    timeout: 30
+  verify:
+    member_weight: 100
+
+- step_name: set_cache_weight
+  desc: 设置 cache1 权重为 0（摘除流量）
+  parameter:
+    cache: cache1
+    weight: 0
+
+- step_name: verify_cache_member
+  desc: 验证 cache1 权重为 0
+  parameter:
+    group_name: ${cache_group}
+    cache: cache1
+    timeout: 30
+  verify:
+    member_weight: 0
+
+- step_name: clear_remote_cache_via_api
+  desc: 清理所有远程缓存数据（确保验证流量分布从干净状态开始）
+  parameter:
+    client: fs1
+
+- step_name: capture_cache_usage
+  desc: 记录权重归零写入前远程缓存节点 used_bytes
+  parameter:
+    snapshot: before_weight_zero_write
+
+- step_name: fio_write
+  desc: 写入 500M 数据（fill=true，数据应分配到 cache2/cache3）
+  parameter:
+    client: fs1
+    filename: test_fault_weight_zero.dat
+    size: 500M
+    bs: 1M
+    rw: write
+    verify_data: md5
+  verify:
+    bw_mb_min: 1
+
+- step_name: verify_cache_usage_delta
+  desc: 验证 cache1 权重为 0 后不承载新缓存，cache2/cache3 承载新增缓存
+  parameter:
+    before: before_weight_zero_write
+    timeout: 60
+  verify:
+    cache1_delta_le: 1MB
+    cache2_delta_gt: 10MB
+    cache3_delta_gt: 10MB
+
+- step_name: fio_read
+  desc: 读取 500M 数据（md5 校验数据一致性）
+  parameter:
+    client: fs1
+    filename: test_fault_weight_zero.dat
+    size: 500M
+    bs: 1M
+    rw: read
+    verify_data: md5
+  verify:
+    bw_mb_min: 1
+
+- step_name: set_cache_weight
+  desc: 恢复 cache1 权重为 100
+  parameter:
+    cache: cache1
+    weight: 100
+
+- step_name: verify_cache_member
+  desc: 验证 cache1 权重恢复为 100
+  parameter:
+    group_name: ${cache_group}
+    cache: cache1
+    timeout: 30
+  verify:
+    member_weight: 100
+
+- step_name: stop_and_umount
+  desc: 卸载客户端
+  parameter:
+    client: fs1

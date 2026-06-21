@@ -1,0 +1,27 @@
+case_id: TC-CLIENT-IO-SC-011
+case_name: TC-SC-11 Single-Client 100G Total Write Test
+run_level: nightly
+desc: 单客户端总写入量100G测试
+steps:
+  - step_name: fio_write
+    desc: 写入100G测试文件
+    parameter:
+      client: fs1
+      filename: single_total_100g.dat
+      size: 100G
+      bs: 1M
+      rw: write
+      numjobs: 1
+      verify_data: md5
+      fio_timeout: 1800
+  - step_name: fio_read
+    desc: 读取100G测试文件
+    parameter:
+      client: fs1
+      filename: single_total_100g.dat
+      size: 100G
+      bs: 1M
+      rw: read
+      numjobs: 1
+      verify_data: md5
+      fio_timeout: 1800

@@ -1,0 +1,29 @@
+case_name: verify_fs_inodes
+desc: 验证文件系统根目录inodes生效
+steps:
+    - step_name: clear_fs
+      desc: 清理文件系统
+    - step_name: set_fs_quota
+      desc: 设置文件系统quota,capacity=3,inodes=3
+      parameter:
+        client: fs1
+        capacity: 3
+        inodes: 3
+    - step_name: create_folder_success
+      desc: 创建文件夹成功，用量小于inodes
+      parameter:
+        #client: fs1
+        path: /
+        folder_name: folder1
+    - step_name: create_folder_success
+      desc: 创建文件夹成功，用量等于inodes
+      parameter:
+        #client: fs1
+        path: /
+        folder_name: folder2
+    - step_name: create_folder_fail
+      desc: 创建文件夹失败，用量大于inodes
+      parameter:
+        #client: fs1
+        path: /
+        folder_name: folder3

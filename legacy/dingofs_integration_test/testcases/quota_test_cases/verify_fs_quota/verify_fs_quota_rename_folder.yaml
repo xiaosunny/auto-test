@@ -1,0 +1,49 @@
+case_name: verify_fs_quota_rename_existing_folder
+desc: 验证quota能正确处理重命名已存在文件夹
+steps:
+    - step_name: clear_fs
+      desc: 清理文件系统
+    - step_name: set_fs_quota
+      desc: 设置文件系统quota,capacity=3,inodes=6
+      parameter:
+        client: fs1
+        capacity: 3
+        inodes: 6
+    - step_name: create_folder_success
+      desc: 创建文件夹，用量小于inodes值,创建成功
+      parameter:
+        path: /
+        name: folder1
+    - step_name: get_fs_quota
+      desc: 校验目录的quota
+      parameter:
+        client: fs1
+      verify:
+        USED: 0 B
+        IUSED: 2
+    - step_name: create_folder_success
+      desc: 创建文件夹，用量小于inodes值,创建成功
+      parameter:
+        path: /
+        name: folder2
+    - step_name: get_fs_quota
+      desc: 校验目录的quota
+      parameter:
+        client: fs1
+      verify:
+        USED: 0 B
+        IUSED: 3
+    - step_name: move_file_success
+      desc: 重命名文件
+      parameter:
+        source_client: fs1
+        source_path: /folder1
+        target_client: fs1
+        target_path: /folder2
+    - step_name: get_fs_quota
+      desc: 校验目录的quota
+      parameter:
+        client: fs1
+      verify:
+        USED: 0 B
+        IUSED: 3

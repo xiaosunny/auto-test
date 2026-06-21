@@ -1,0 +1,13 @@
+case_id: TC-CLIENT-SMOKE-003
+case_name: smoke_mount_with_conf_file
+run_level: smoke
+desc: 轻量冒烟：验证配置文件方式启动客户端后挂载点可访问并正常卸载
+
+steps:
+  - step_name: mount_client
+    desc: 配置文件方式挂载客户端
+    parameter:
+      client: fs1
+      mode: conf
+
+  - include: common/smoke_mount_verify_and_umount.yaml

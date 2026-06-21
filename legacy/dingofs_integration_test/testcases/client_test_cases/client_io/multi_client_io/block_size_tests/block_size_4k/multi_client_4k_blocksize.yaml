@@ -1,0 +1,31 @@
+case_id: TC-CLIENT-IO-MC-001
+case_name: TC-MC-03 Three-Client 4K Block Size Test
+run_level: regression
+desc: 三客户端使用4K块大小并发读写测试
+steps:
+  - step_name: fio_write_clients
+    desc: 并发写入4K块测试文件
+    parameter:
+      clients:
+        - fs1
+        - fs2
+        - fs3
+      filename_prefix: test_4k
+      size: 512M
+      bs: 4k
+      rw: write
+      numjobs: 1
+      verify_data: md5
+  - step_name: fio_read_clients
+    desc: 并发读取4K块测试文件
+    parameter:
+      clients:
+        - fs1
+        - fs2
+        - fs3
+      filename_prefix: test_4k
+      size: 512M
+      bs: 4k
+      rw: read
+      numjobs: 1
+      verify_data: md5

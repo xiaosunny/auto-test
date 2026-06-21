@@ -1,0 +1,96 @@
+case_id: TC-CLIENT-CACHE-007
+case_name: 本地stage+远程缓存（不开启本地cache读取） | fill=True | writeback
+run_level: regression
+desc: |
+  cache_store=disk, enable_cache=false, enable_stage=true, cache_group=环境共享远程缓存组
+  fill_group_cache=true, vfs_data_writeback=true
+  写: 先写入本地 stage 并上传 S3，不写入共享远程缓存
+  首次读: 命中 writeback 形成的本地 blockcache，不回源 S3/远程缓存
+  第二次读: 继续命中本地 blockcache
+  清理本地缓存后读: 从共享远程缓存兜底读取，验证远程缓存兜底路径
+
+steps:
+- step_name: mount_client
+  desc: 挂载客户端
+  parameter:
+    client: fs1
+    cleanup_cache_dirs: true
+    override_args:
+      --cache_store: disk
+      --enable_cache: false
+      --enable_stage: true
+      --cache_dir: /tmp/dingofs-client-cache-tests/${run_id}/local_stage_remote_fill_true_writeback
+      --fill_group_cache: true
+      --vfs_data_writeback: true
+      --vfs_data_writeback_suffix: ''
+- step_name: verify_mount
+  desc: 验证挂载点可正常访问
+  parameter:
+    client: fs1
+- step_name: dd_write_with_verify
+  desc: '写入: 先写入本地stage并上传S3，不贡献共享远程缓存'
+  parameter:
+    client: fs1
+    filename: cache_mode_local_stage_remote_fill_true_writeback_${run_id}.dat
+    bs: 1M
+    count: 50
+    checksum: true
+  verify:
+    fuse_write: '>0'
+    object_put: '>0'
+    blockcache_stage: '>0'
+    remotecache_cache: '=0'
+    remotecache_stage: '=0'
+    blockcache_cache: '=0'
+- step_name: dd_read_with_verify
+  desc: '首次读: 从本地blockcache读取（writeback硬链接到本地cache）'
+  parameter:
+    client: fs1
+    filename: cache_mode_local_stage_remote_fill_true_writeback_${run_id}.dat
+    bs: 1M
+    direct: true
+    checksum: true
+  verify:
+    blockcache_load: '>0'
+    remotecache_load: '=0'
+    object_get: '=0'
+- step_name: dd_read_with_verify
+  desc: '第二次读: 不清理缓存，继续从本地blockcache读取'
+  parameter:
+    client: fs1
+    filename: cache_mode_local_stage_remote_fill_true_writeback_${run_id}.dat
+    bs: 1M
+    direct: true
+    checksum: true
+  verify:
+    blockcache_load: '>0'
+    remotecache_load: '=0'
+    object_get: '=0'
+
+- step_name: clear_local_cache_via_api
+  desc: 通过API清理客户端本地缓存，验证共享远程缓存兜底路径
+  parameter:
+    client: fs1
+
+- step_name: dd_read_with_verify
+  desc: 清本地缓存后读取，从共享远程缓存兜底读取
+  parameter:
+    client: fs1
+    filename: cache_mode_local_stage_remote_fill_true_writeback_${run_id}.dat
+    bs: 1M
+    direct: true
+    checksum: true
+  verify:
+    remotecache_load: '>0'
+    blockcache_load: '=0'
+    object_get: '=0'
+
+- step_name: cleanup_client_data
+  desc: "清理客户端测试数据"
+  parameter:
+    client: fs1
+
+- step_name: stop_and_umount
+  desc: 卸载客户端
+  parameter:
+    client: fs1

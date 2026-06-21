@@ -1,0 +1,42 @@
+case_id: TC-CACHE-NODE-SMOKE-001
+case_name: cache_node_basic_smoke
+run_level: smoke
+desc: |
+  cache node 最小冒烟闭环：单节点启动、进程检查、MDS group/member 查询和优雅停止。
+  多节点、args/conf 组合和成员数量变化由 regression 用例覆盖。
+
+steps:
+  - step_name: start_cache
+    desc: "通过配置文件方式启动 cache1"
+    parameter:
+      cache: cache1
+      mode: conf
+      daemonize: true
+
+  - step_name: verify_cache_running
+    desc: "验证 cache1 进程已正常启动"
+    parameter:
+      cache: cache1
+
+  - step_name: list_cache_groups
+    desc: "验证 runtime cache group 已注册"
+    parameter:
+      expect_group: ${cache_group}
+
+  - step_name: list_cache_members
+    desc: "验证 cache1 已注册到 runtime group 且 online"
+    parameter:
+      expect_group: ${cache_group}
+      expect_count: 1
+      expect_online_count: 1
+      expect_state:
+        cache: cache1
+        state: 1
+
+  - step_name: stop_cache_graceful
+    desc: "优雅停止 cache1，避免 SIGKILL 后等待心跳超时"
+    parameter:
+      cache: cache1
+      group: ${cache_group}
+      wait_timeout: 5
+      fallback_force: true

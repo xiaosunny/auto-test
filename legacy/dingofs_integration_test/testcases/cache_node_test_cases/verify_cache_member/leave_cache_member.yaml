@@ -1,0 +1,54 @@
+case_id: TC-CACHE-NODE-MEMBER-004
+case_name: leave_cache_member
+run_level: regression
+desc: 验证成员离开缓存组功能：leave 后 kill 进程防止心跳重新注册，验证成员数量减少
+
+steps:
+  - step_name: start_cache
+    desc: "启动缓存节点 cache1"
+    parameter:
+      cache: cache1
+      mode: conf
+      daemonize: true
+
+  - step_name: start_cache
+    desc: "启动缓存节点 cache2"
+    parameter:
+      cache: cache2
+      mode: conf
+      daemonize: true
+
+  - step_name: list_cache_members
+    desc: "验证缓存成员数量为2"
+    parameter:
+      expect_group: ${cache_group}
+      expect_count: 2
+
+  # cache2 离开缓存组
+  - step_name: leave_cache_member
+    desc: "cache2 离开缓存组"
+    parameter:
+      cache: cache2
+      group: ${cache_group}
+
+  # 立即 kill 进程防止心跳重新注册
+  - step_name: kill_cache_process
+    desc: "kill cache2 进程（防止心跳重新注册）"
+    parameter:
+      cache: cache2
+      force: true
+
+  # 等待 MDS 心跳超时后验证（leave + kill 后成员应从列表消失）
+  - step_name: list_cache_members
+    desc: "验证离开后缓存成员数量为1"
+    parameter:
+      expect_group: ${cache_group}
+      expect_count: 1
+      expect_member_not_exists:
+        cache: cache2
+
+  - step_name: kill_cache_process
+    desc: "kill cache1 进程"
+    parameter:
+      cache: cache1
+      force: true

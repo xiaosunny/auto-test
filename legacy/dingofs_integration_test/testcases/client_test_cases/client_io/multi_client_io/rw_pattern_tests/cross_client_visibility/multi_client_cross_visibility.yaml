@@ -1,0 +1,83 @@
+case_id: TC-CLIENT-IO-MC-009
+case_name: 三客户端跨客户端可见性与数据校验
+run_level: regression
+desc: 三客户端跨客户端可见性与数据校验测试
+steps:
+  - step_name: fio_write
+    desc: fs1 写入带校验数据
+    parameter:
+      client: fs1
+      filename: cross_visibility/from_fs1.dat
+      size: 64M
+      bs: 1M
+      rw: write
+      numjobs: 1
+      direct: true
+      verify_data: md5
+  - step_name: fio_mixed_clients
+    desc: fs2 和 fs3 并发读取 fs1 写入的数据
+    parameter:
+      size: 64M
+      bs: 1M
+      numjobs: 1
+      direct: true
+      verify_data: md5
+      operations:
+        - op: read
+          client: fs2
+          filename: ../client1/cross_visibility/from_fs1.dat
+        - op: read
+          client: fs3
+          filename: ../client1/cross_visibility/from_fs1.dat
+  - step_name: fio_write
+    desc: fs2 写入带校验数据
+    parameter:
+      client: fs2
+      filename: cross_visibility/from_fs2.dat
+      size: 64M
+      bs: 1M
+      rw: write
+      numjobs: 1
+      direct: true
+      verify_data: md5
+  - step_name: fio_mixed_clients
+    desc: fs1 和 fs3 并发读取 fs2 写入的数据
+    parameter:
+      size: 64M
+      bs: 1M
+      numjobs: 1
+      direct: true
+      verify_data: md5
+      operations:
+        - op: read
+          client: fs1
+          filename: ../client2/cross_visibility/from_fs2.dat
+        - op: read
+          client: fs3
+          filename: ../client2/cross_visibility/from_fs2.dat
+  - step_name: fio_write
+    desc: fs3 写入带校验数据
+    parameter:
+      client: fs3
+      filename: cross_visibility/from_fs3.dat
+      size: 64M
+      bs: 1M
+      rw: write
+      numjobs: 1
+      direct: true
+      verify_data: md5
+  - step_name: fio_mixed_clients
+    desc: fs1 和 fs2 并发读取 fs3 写入的数据
+    parameter:
+      size: 64M
+      bs: 1M
+      numjobs: 1
+      direct: true
+      verify_data: md5
+      operations:
+        - op: read
+          client: fs1
+          filename: ../client3/cross_visibility/from_fs3.dat
+        - op: read
+          client: fs2
+          filename: ../client3/cross_visibility/from_fs3.dat

@@ -1,0 +1,96 @@
+case_id: TC-FAULT-CACHE-CLUSTER-001
+case_name: FAULT-CACHE-01 缩容缓存节点
+run_level: regression
+shared_cache_group: false
+desc: |
+  验证缩容 1 个缓存节点后，剩余节点仍能正常提供远程缓存服务。
+  流程：准备缓存集群 → 挂载客户端 → 写入带 md5 校验的数据 → 停止 cache3 →
+        验证 online=2 → 缩容期间写入新数据并验证剩余节点缓存增长 →
+        故障期间读取校验 → 恢复集群 → 恢复后再次读取校验。
+
+steps:
+- include: common/prepare_cache_cluster.yaml
+- include: common/mount_remote_cache_client_fill.yaml
+
+- step_name: fio_write
+  desc: 写入 100M 基准数据（嵌入 md5 校验头）
+  parameter:
+    client: fs1
+    filename: test_fault_shrink.dat
+    size: 100M
+    bs: 1M
+    rw: write
+    verify_data: md5
+  verify:
+    bw_mb_min: 1
+
+- step_name: stop_cache
+  desc: 停止缓存节点 cache3（模拟缩容）
+  parameter:
+    cache: cache3
+
+- step_name: verify_cache_member
+  desc: 验证缩容后缓存组 ${cache_group} 的 online 成员数为 2
+  parameter:
+    group_name: ${cache_group}
+    timeout: 120
+  verify:
+    online_count: 2
+
+- step_name: capture_cache_usage
+  desc: 记录缩容后剩余 cache1/cache2 used_bytes
+  parameter:
+    snapshot: before_shrink_remaining_write
+    caches: [cache1, cache2]
+
+- step_name: fio_write
+  desc: 缩容后写入新数据，验证剩余缓存节点可承载新增缓存
+  parameter:
+    client: fs1
+    filename: test_fault_shrink_new.dat
+    size: 100M
+    bs: 1M
+    rw: write
+    verify_data: md5
+  verify:
+    bw_mb_min: 1
+
+- step_name: verify_cache_usage_delta
+  desc: 验证缩容后新增缓存落到剩余 cache 节点
+  parameter:
+    before: before_shrink_remaining_write
+    caches: [cache1, cache2]
+    timeout: 60
+  verify:
+    total_delta_gt: 10MB
+
+- step_name: fio_read
+  desc: 缩容后读取基准数据（2 节点工作，md5 校验数据一致性）
+  parameter:
+    client: fs1
+    filename: test_fault_shrink.dat
+    size: 100M
+    bs: 1M
+    rw: read
+    verify_data: md5
+  verify:
+    bw_mb_min: 1
+
+- include: common/restore_cache_cluster.yaml
+
+- step_name: fio_read
+  desc: 恢复后再次读取基准数据（md5 校验数据一致性）
+  parameter:
+    client: fs1
+    filename: test_fault_shrink.dat
+    size: 100M
+    bs: 1M
+    rw: read
+    verify_data: md5
+  verify:
+    bw_mb_min: 1
+
+- step_name: stop_and_umount
+  desc: 卸载客户端
+  parameter:
+    client: fs1

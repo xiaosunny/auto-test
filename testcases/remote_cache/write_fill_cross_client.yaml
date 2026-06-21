@@ -1,0 +1,33 @@
+id: remote_write_fill_cross_client
+title: Remote write fill cross client seed
+description: Seed YAML case for framework loading and baseline read verification.
+tags:
+  - remote_cache
+  - write_fill
+  - consistency
+
+variables:
+  file_path: "{run_dir}/remote_write_fill_cross_client.bin"
+  file_size: 1KiB
+
+steps:
+  - name: write_file
+    action: file.write
+    params:
+      client: client-1
+      path: "{variables.file_path}"
+      size: "{variables.file_size}"
+      pattern: zero
+    output: written_file
+    verify:
+      - type: success
+  - name: read_file
+    action: file.read
+    params:
+      client: client-2
+      path: "{written_file.path}"
+    output: read_file
+    verify:
+      - type: md5_equal
+        actual: "{read_file.md5}"
+        expected: "{written_file.md5}"

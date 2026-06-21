@@ -1,0 +1,34 @@
+case_name: verify_sub_folder_inodes_quota
+desc: 验证同时设置根目录与子目录quota，子文件inodes限制生效
+steps:
+    - step_name: clear_fs
+      desc: 清理文件系统
+    - step_name: create_folder_success
+      desc: 创建子文件夹
+      parameter:
+        path: /
+        name: subfolder
+    - step_name: set_folder_quota
+      desc: 设置根目录quota,capacity=3,inodes=6
+      parameter:
+        client: fs1
+        capacity: 3
+        inodes: 5
+        path: /
+    - step_name: set_folder_quota
+      desc: 设置子文件夹quota,capacity=3,inodes=2
+      parameter:
+        client: fs1
+        capacity: 3
+        inodes: 2
+        path: /subfolder
+    - step_name: create_file_success
+      desc: 创建文件，inodes等于子目录inodes值,创建成功
+      parameter:
+        path: /subfolder
+        size: 1G
+    - step_name: create_file_fail
+      desc: 创建文件，子目录capacity超过限制,创建失败
+      parameter:
+        path: /subfolder
+        size: 1G

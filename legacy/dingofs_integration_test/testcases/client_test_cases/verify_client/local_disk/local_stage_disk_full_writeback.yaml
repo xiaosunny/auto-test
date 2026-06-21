@@ -1,0 +1,103 @@
+case_id: TC-CLIENT-DISK-004
+case_name: local_stage_disk_full_writeback
+run_level: nightly
+shared_cache_group: false
+desc: |
+  客户端本地 stage 运行中磁盘压力场景：挂载后填充 stage/cache_dir 所在磁盘到低剩余空间，
+  再执行 writeback 写入并通过卸载 flush + 重新挂载读取校验数据完整性。
+  本用例不使用共享远程缓存组，cache_group 显式置空，仅验证本地 stage 磁盘压力下的写入持久化。
+  该用例验证本地 stage 磁盘低剩余空间下的写入持久化行为。
+
+steps:
+  - step_name: setup_test_disk
+    desc: 创建 500MB 客户端本地 stage 测试磁盘
+    parameter:
+      client: fs1
+      size_mb: 500
+
+  - step_name: mount_client
+    desc: 挂载客户端并启用本地 stage writeback
+    parameter:
+      client: fs1
+      disk_resource: true
+      override_args:
+        --cache_store: disk
+        --enable_cache: false
+        --enable_stage: true
+        --cache_group: ""
+        --fill_group_cache: false
+        --vfs_data_writeback: true
+        --vfs_data_writeback_suffix: ""
+        --free_space_ratio: 0.05
+
+  - step_name: verify_mount
+    desc: 验证挂载点可访问
+    parameter:
+      client: fs1
+
+  - step_name: fill_test_disk
+    desc: 在客户端运行中填充 stage/cache_dir 所在磁盘到低于 5% 剩余空间
+    parameter:
+      client: fs1
+      free_space_ratio: 0.04
+      min_free_mb: 10
+
+  - step_name: dd_write_with_verify
+    desc: 在 stage 磁盘低剩余空间下写入可校验数据
+    parameter:
+      client: fs1
+      filename: local_stage_disk_full_writeback.dat
+      bs: 1M
+      count: 4
+      checksum: sha256
+
+  - step_name: check_test_disk_usage
+    desc: 验证测试磁盘剩余空间低于 5% 阈值
+    parameter:
+      client: fs1
+    verify:
+      free_ratio_max: 0.05
+
+  - step_name: stop_and_umount
+    desc: 卸载客户端，触发 writeback flush
+    parameter:
+      client: fs1
+
+  - step_name: mount_client
+    desc: 重新挂载验证 writeback 后数据可读
+    parameter:
+      client: fs1
+      disk_resource: true
+      override_args:
+        --cache_store: disk
+        --enable_cache: false
+        --enable_stage: true
+        --cache_group: ""
+        --fill_group_cache: false
+        --vfs_data_writeback: true
+        --vfs_data_writeback_suffix: ""
+        --free_space_ratio: 0.05
+
+  - step_name: dd_read_with_verify
+    desc: 读取之前写入的数据并校验 sha256
+    parameter:
+      client: fs1
+      filename: local_stage_disk_full_writeback.dat
+      bs: 1M
+      direct: true
+      checksum: sha256
+
+  - step_name: cleanup_client_data
+    desc: 清理客户端测试数据
+    parameter:
+      client: fs1
+
+  - step_name: stop_and_umount
+    desc: 卸载客户端
+    parameter:
+      client: fs1
+
+  - step_name: cleanup_test_disk
+    desc: 清理客户端测试磁盘
+    parameter:
+      client: fs1

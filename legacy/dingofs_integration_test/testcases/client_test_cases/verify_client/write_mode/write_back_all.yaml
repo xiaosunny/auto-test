@@ -1,0 +1,82 @@
+case_id: TC-CLIENT-WRITE-002
+case_name: TC-WRITE-02 Write-back 全文件回写模式
+run_level: regression
+shared_cache_group: false
+desc: |
+  开启全局 writeback 配置，写入后通过刷盘/卸载和重挂读取验证数据完整。
+  本用例不使用共享远程缓存组，cache_group 显式置空，避免远程缓存路径影响写入模式判断。
+
+steps:
+  - step_name: mount_client
+    desc: "Write-back 全局模式挂载（vfs_data_writeback=true）"
+    parameter:
+      client: fs1
+      override_args:
+        --cache_store: disk
+        --enable_cache: true
+        --enable_stage: true
+        --fill_group_cache: false
+        --cache_group: ""
+        --vfs_data_writeback: true
+        --vfs_data_writeback_suffix: ""
+
+  - step_name: verify_mount
+    desc: "验证挂载点可访问"
+    parameter:
+      client: fs1
+
+  - step_name: dd_write_with_verify
+    desc: "写入100MB可校验数据（writeback路径，记录sha256）"
+    parameter:
+      client: fs1
+      filename: test_write_back_${run_id}.dat
+      bs: 1M
+      count: 100
+      checksum: sha256
+      print_stats: true
+    verify:
+      fuse_write: '>0'
+      object_put: '>0'
+      remotecache_stage: '=0'
+      remotecache_cache: '=0'
+
+  - step_name: stop_and_umount
+    desc: "umount触发flush，等待数据完全持久化到后端"
+    parameter:
+      client: fs1
+
+  - step_name: mount_client
+    desc: "重新挂载验证数据持久化完整"
+    parameter:
+      client: fs1
+      mode: conf
+      override_args:
+        --cache_store: disk
+        --enable_cache: true
+        --enable_stage: true
+        --fill_group_cache: false
+        --cache_group: ""
+        --vfs_data_writeback: true
+        --vfs_data_writeback_suffix: ""
+
+  - step_name: dd_read_with_verify
+    desc: "读取之前写入的数据，验证writeback后sha256一致"
+    parameter:
+      client: fs1
+      filename: test_write_back_${run_id}.dat
+      bs: 1M
+      direct: true
+      checksum: sha256
+      print_stats: true
+    verify:
+      fuse_read: '>0'
+
+  - step_name: cleanup_client_data
+    desc: "清理客户端测试数据"
+    parameter:
+      client: fs1
+
+  - step_name: stop_and_umount
+    desc: "卸载挂载点"
+    parameter:
+      client: fs1

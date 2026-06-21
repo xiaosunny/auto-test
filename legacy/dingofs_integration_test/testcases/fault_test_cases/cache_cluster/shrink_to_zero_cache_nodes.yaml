@@ -1,0 +1,99 @@
+case_id: TC-FAULT-CACHE-CLUSTER-004
+case_name: FAULT-CACHE-04 缓存节点缩容为 0
+run_level: nightly
+shared_cache_group: false
+desc: |
+  验证全部缓存节点停止后客户端读写仍可降级到后端存储，恢复后数据仍一致。
+  缓存全停期间使用 dd stats 验证读路径走 object_get 且不走 remotecache_load。
+
+steps:
+- include: common/prepare_cache_cluster.yaml
+- include: common/mount_remote_cache_client.yaml
+
+- step_name: dd_write_with_verify
+  desc: 写入 100M 基准数据并记录 checksum
+  parameter:
+    client: fs1
+    filename: test_fault_shrink_zero.dat
+    bs: 1M
+    count: 100
+    checksum: true
+  verify:
+    fuse_write: '>0'
+
+- step_name: stop_cache
+  desc: 停止缓存节点 cache1
+  parameter:
+    cache: cache1
+
+- step_name: stop_cache
+  desc: 停止缓存节点 cache2
+  parameter:
+    cache: cache2
+
+- step_name: stop_cache
+  desc: 停止缓存节点 cache3
+  parameter:
+    cache: cache3
+
+- step_name: verify_cache_member
+  desc: 验证缓存组 ${cache_group} 的 online 成员数为 0
+  parameter:
+    group_name: ${cache_group}
+    timeout: 120
+  verify:
+    online_count: 0
+
+- step_name: dd_write_with_verify
+  desc: 缓存全停后写入新数据（降级写后端存储）
+  parameter:
+    client: fs1
+    filename: test_fault_shrink_zero_new.dat
+    bs: 1M
+    count: 50
+    checksum: true
+  verify:
+    fuse_write: '>0'
+    object_put: '>0'
+    remotecache_cache: '=0'
+
+- step_name: dd_read_with_verify
+  desc: 缓存全停后读取基准数据（checksum 校验，验证从后端读取）
+  parameter:
+    client: fs1
+    filename: test_fault_shrink_zero.dat
+    bs: 1M
+    direct: true
+    checksum: true
+  verify:
+    object_get: '>0'
+    remotecache_load: '=0'
+
+- include: common/restore_cache_cluster.yaml
+
+- step_name: dd_read_with_verify
+  desc: 缓存恢复后读取基准数据（checksum 校验数据一致性）
+  parameter:
+    client: fs1
+    filename: test_fault_shrink_zero.dat
+    bs: 1M
+    direct: true
+    checksum: true
+  verify:
+    fuse_read: '>0'
+
+- step_name: dd_read_with_verify
+  desc: 缓存恢复后读取全停期间写入的新数据（checksum 校验数据一致性）
+  parameter:
+    client: fs1
+    filename: test_fault_shrink_zero_new.dat
+    bs: 1M
+    direct: true
+    checksum: true
+  verify:
+    fuse_read: '>0'
+
+- step_name: stop_and_umount
+  desc: 卸载客户端
+  parameter:
+    client: fs1

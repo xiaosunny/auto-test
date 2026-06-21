@@ -1,0 +1,25 @@
+[project]
+name = "dingofs-cache-it"
+version = "0.1.0"
+description = "DingoFS distributed cache integration test automation framework"
+requires-python = ">=3.10"
+dependencies = [
+  "pytest>=9.0",
+  "pytest-xdist>=3.8",
+  "pyyaml>=6.0",
+  "paramiko>=5.0",
+  "tenacity>=9.0",
+  "rich>=15.0",
+  "allure-pytest>=2.16",
+  "requests>=2.28.0",
+  "pytest-rerunfailures>=10.0",
+]
+
+[tool.pytest.ini_options]
+addopts = "-ra --tb=short"
+testpaths = ["tests"]
+pythonpath = ["."]
+markers = [
+  "yaml_case: generated YAML testcase execution",
+  "integration: tests that need remote DingoFS nodes",
+]

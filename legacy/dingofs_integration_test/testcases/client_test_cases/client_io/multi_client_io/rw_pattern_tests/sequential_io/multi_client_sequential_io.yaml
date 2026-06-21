@@ -1,0 +1,33 @@
+case_id: TC-CLIENT-IO-MC-007
+case_name: TC-MC-09 Three-Client Sequential I/O Test
+run_level: regression
+desc: 三客户端顺序读写并发测试
+steps:
+  - step_name: fio_write_clients
+    desc: 并发顺序写入
+    parameter:
+      clients:
+        - fs1
+        - fs2
+        - fs3
+      filename_prefix: seq_test
+      size: 1G
+      bs: 1M
+      rw: write
+      numjobs: 1
+      direct: true
+      verify_data: md5
+  - step_name: fio_read_clients
+    desc: 并发顺序读取
+    parameter:
+      clients:
+        - fs1
+        - fs2
+        - fs3
+      filename_prefix: seq_test
+      size: 1G
+      bs: 1M
+      rw: read
+      numjobs: 1
+      direct: true
+      verify_data: md5

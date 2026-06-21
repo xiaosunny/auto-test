@@ -1,0 +1,36 @@
+case_id: TC-CACHE-NODE-SMOKE-002
+case_name: smoke_cache_start_with_args
+run_level: smoke
+desc: |
+  轻量冒烟：验证通过命令行参数方式启动单个缓存节点 cache1。
+  只校验 cache1 进程和 MDS member online 状态，完整多节点成员校验由 regression 覆盖。
+
+steps:
+  - step_name: start_cache
+    desc: "通过命令行参数方式启动缓存节点 cache1"
+    parameter:
+      cache: cache1
+      mode: args
+      daemonize: true
+
+  - step_name: verify_cache_running
+    desc: "验证 cache1 进程已正常启动"
+    parameter:
+      cache: cache1
+
+  - step_name: list_cache_members
+    desc: "验证 cache1 已注册到 ${cache_group} 且 online"
+    parameter:
+      expect_group: ${cache_group}
+      expect_online_count: 1
+      expect_state:
+        cache: cache1
+        state: 1
+
+  - step_name: stop_cache_graceful
+    desc: "优雅停止 cache1"
+    parameter:
+      cache: cache1
+      group: ${cache_group}
+      wait_timeout: 5
+      fallback_force: true

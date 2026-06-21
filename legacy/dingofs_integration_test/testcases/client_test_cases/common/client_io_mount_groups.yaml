@@ -1,0 +1,48 @@
+mount_groups:
+  single_client_io:
+    path_prefix: client_io/single_client_io
+    clients:
+      - fs1
+    reuse_existing: true
+    keep_after_suite: false
+    teardown_dirty_after_case: true
+    cleanup_timeout: 600
+    dirty_cleanup_timeout: 60
+    diagnostic_log_tail_lines: 80
+    dirty_step_names:
+      - fio_write
+      - fio_read
+      - fio_write_clients
+      - fio_read_clients
+      - fio_mixed_clients
+    dirty_error_patterns:
+      - Software caused connection abort
+      - Transport endpoint is not connected
+      - Input/output error
+      - Stale file handle
+      - Connection reset by peer
+      - No such device
+
+  multi_client_io:
+    path_prefix: client_io/multi_client_io
+    clients:
+      - fs1
+      - fs2
+      - fs3
+    reuse_existing: true
+    keep_after_suite: false
+    teardown_dirty_after_case: true
+    cleanup_timeout: 600
+    dirty_cleanup_timeout: 60
+    diagnostic_log_tail_lines: 80
+    dirty_step_names:
+      - fio_write_clients
+      - fio_read_clients
+      - fio_mixed_clients
+    dirty_error_patterns:
+      - Software caused connection abort
+      - Transport endpoint is not connected
+      - Input/output error
+      - Stale file handle
+      - Connection reset by peer
+      - No such device

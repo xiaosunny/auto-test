@@ -1,0 +1,25 @@
+case_id: TC-CLIENT-IO-SC-007
+case_name: TC-SC-07 Single-Client 16M Block Size Test
+run_level: regression
+desc: 单客户端使用16M块大小读写测试
+steps:
+  - step_name: fio_write
+    desc: 写入16M块测试文件
+    parameter:
+      client: fs1
+      filename: single_test_16m.dat
+      size: 4G
+      bs: 16M
+      rw: write
+      numjobs: 1
+      verify_data: md5
+  - step_name: fio_read
+    desc: 读取16M块测试文件
+    parameter:
+      client: fs1
+      filename: single_test_16m.dat
+      size: 4G
+      bs: 16M
+      rw: read
+      numjobs: 1
+      verify_data: md5

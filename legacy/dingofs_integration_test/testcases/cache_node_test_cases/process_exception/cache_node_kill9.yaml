@@ -1,0 +1,75 @@
+case_id: TC-CACHE-NODE-RECOVERY-002
+case_name: cache_node_kill9_restart
+run_level: regression
+desc: |
+  验证缓存节点收到 kill -9 (SIGKILL) 强制终止后：
+  1. 进程立即退出
+  2. MDS 检测到心跳超时后将成员标记为 locked
+  3. 等待 state=3（offline）后 unlock，重新启动成员恢复在线
+
+steps:
+  - step_name: start_cache
+    desc: 启动缓存节点 cache1
+    parameter:
+      cache: cache1
+      mode: conf
+      daemonize: true
+
+  - step_name: verify_cache_running
+    desc: 验证 cache1 进程运行中
+    parameter:
+      cache: cache1
+
+  - step_name: list_cache_members
+    desc: 验证 cache1 已注册到缓存组
+    parameter:
+      expect_group: ${cache_group}
+      expect_count: 1
+      timeout: 30
+
+  - step_name: kill_cache_process
+    desc: kill -9 强制终止 cache1 进程
+    parameter:
+      cache: cache1
+      force: true
+
+  - step_name: list_cache_members
+    desc: 验证 cache1 进程终止后成员被 MDS 标记为 offline + locked（故障检测符合预期）
+    parameter:
+      expect_group: ${cache_group}
+      expect_state:
+        cache: cache1
+        state: 3
+      expect_locked:
+        cache: cache1
+        locked: true
+      timeout: 120
+
+  - step_name: wait_and_unlock_cache_member
+    desc: 等待 cache1 达到 offline 状态（state=3）后执行 unlock（管理员确认恢复）
+    parameter:
+      cache: cache1
+      timeout: 120
+
+  - step_name: start_cache
+    desc: 重新启动 cache1
+    parameter:
+      cache: cache1
+      mode: conf
+      daemonize: true
+
+  - step_name: verify_cache_running
+    desc: 验证 cache1 重新启动成功
+    parameter:
+      cache: cache1
+
+  - step_name: list_cache_members
+    desc: 验证 cache1 重新注册到缓存组（恢复服务）
+    parameter:
+      expect_group: ${cache_group}
+      expect_count: 1
+      expect_online_count: 1
+      expect_state:
+        cache: cache1
+        state: 1
+      timeout: 30

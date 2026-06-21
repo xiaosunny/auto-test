@@ -1,0 +1,76 @@
+case_id: TC-CACHE-NODE-MEMBER-003
+case_name: unlock_cache_member
+run_level: regression
+desc: |
+  验证解锁缓存成员功能：
+  DingoFS unlock 要求成员处于 offline 状态（state=3），
+  流程：启动 → 验证 locked=true → kill → 等待 state=3 → unlock → 验证 locked=false
+
+steps:
+  - step_name: start_cache
+    desc: "启动缓存节点 cache1"
+    parameter:
+      cache: cache1
+      mode: conf
+      daemonize: true
+
+  - step_name: verify_cache_running
+    desc: "验证 cache1 进程已启动"
+    parameter:
+      cache: cache1
+
+  # 新启动的节点默认 locked=true
+  - step_name: list_cache_members
+    desc: "验证 cache1 启动后 locked=true（初始状态）"
+    parameter:
+      expect_group: ${cache_group}
+      expect_locked:
+        cache: cache1
+        locked: true
+
+  # kill 进程，等待 state=3 后解锁（DingoFS unlock 仅支持 offline 状态）
+  - step_name: kill_cache_process
+    desc: "kill cache1 进程"
+    parameter:
+      cache: cache1
+      force: true
+
+  - step_name: wait_and_unlock_cache_member
+    desc: "等待 cache1 offline（state=3）后执行 unlock"
+    parameter:
+      cache: cache1
+      timeout: 120
+
+  # 解锁后验证 locked=false（state=3 时 locked 字段缺失，视为 false）
+  - step_name: list_cache_members
+    desc: "验证 cache1 解锁后 locked=false"
+    parameter:
+      expect_group: ${cache_group}
+      expect_state:
+        cache: cache1
+        state: 3
+      expect_locked:
+        cache: cache1
+        locked: false
+      timeout: 10
+
+  - step_name: start_cache
+    desc: "重新启动 cache1"
+    parameter:
+      cache: cache1
+      mode: conf
+      daemonize: true
+
+  - step_name: verify_cache_running
+    desc: "验证 cache1 解锁重启后仍正常运行"
+    parameter:
+      cache: cache1
+
+  - step_name: list_cache_members
+    desc: "验证 cache1 重启后恢复 online"
+    parameter:
+      expect_group: ${cache_group}
+      expect_state:
+        cache: cache1
+        state: 1
+      expect_online_count: 1

@@ -1,0 +1,127 @@
+case_id: TC-FAULT-CACHE-CLUSTER-005
+case_name: FAULT-CACHE-05 修改缓存节点权重验证按比例缓存
+run_level: nightly
+shared_cache_group: false
+desc: |
+  验证修改缓存节点权重后，远程缓存数据按权重比例分布。
+  基线权重显式初始化为 cache1=100, cache2=300, cache3=300；
+  再设置 cache1=600，验证数据分布接近 600:300:300。
+
+steps:
+- include: common/prepare_cache_cluster.yaml
+- include: common/mount_remote_cache_client_fill.yaml
+
+- step_name: set_cache_weight
+  desc: 初始化 cache1 权重为 100
+  parameter:
+    cache: cache1
+    weight: 100
+
+- step_name: set_cache_weight
+  desc: 初始化 cache2 权重为 300
+  parameter:
+    cache: cache2
+    weight: 300
+
+- step_name: set_cache_weight
+  desc: 初始化 cache3 权重为 300
+  parameter:
+    cache: cache3
+    weight: 300
+
+- step_name: verify_cache_member
+  desc: 验证 cache1 初始权重为 100
+  parameter:
+    group_name: ${cache_group}
+    cache: cache1
+    timeout: 30
+  verify:
+    member_weight: 100
+
+- step_name: verify_cache_member
+  desc: 验证 cache2 初始权重为 300
+  parameter:
+    group_name: ${cache_group}
+    cache: cache2
+    timeout: 30
+  verify:
+    member_weight: 300
+
+- step_name: verify_cache_member
+  desc: 验证 cache3 初始权重为 300
+  parameter:
+    group_name: ${cache_group}
+    cache: cache3
+    timeout: 30
+  verify:
+    member_weight: 300
+
+- step_name: set_cache_weight
+  desc: 设置 cache1 权重为 600（比例 600:300:300）
+  parameter:
+    cache: cache1
+    weight: 600
+
+- step_name: verify_cache_member
+  desc: 验证 cache1 权重为 600
+  parameter:
+    group_name: ${cache_group}
+    cache: cache1
+    timeout: 30
+  verify:
+    member_weight: 600
+
+- step_name: clear_remote_cache_via_api
+  desc: 清理所有远程缓存数据（确保比例验证只来自本次写入）
+  parameter:
+    client: fs1
+
+- step_name: fio_write
+  desc: 写入 500M 可校验数据（fill=true，按权重分配到各缓存节点）
+  parameter:
+    client: fs1
+    filename: test_fault_weight_ratio.dat
+    size: 500M
+    bs: 1M
+    rw: write
+    verify_data: md5
+  verify:
+    bw_mb_min: 1
+
+- step_name: verify_cache_weight_ratio
+  desc: 验证数据按权重比例分布（600:300:300，绝对比例偏差不超过 10%）
+  parameter:
+    group_name: ${cache_group}
+    tolerance: 0.1
+
+- step_name: fio_read
+  desc: 读取 500M 数据并通过 md5 校验一致性
+  parameter:
+    client: fs1
+    filename: test_fault_weight_ratio.dat
+    size: 500M
+    bs: 1M
+    rw: read
+    verify_data: md5
+  verify:
+    bw_mb_min: 1
+
+- step_name: set_cache_weight
+  desc: 恢复 cache1 权重为 100
+  parameter:
+    cache: cache1
+    weight: 100
+
+- step_name: verify_cache_member
+  desc: 验证 cache1 权重恢复为 100
+  parameter:
+    group_name: ${cache_group}
+    cache: cache1
+    timeout: 30
+  verify:
+    member_weight: 100
+
+- step_name: stop_and_umount
+  desc: 卸载客户端
+  parameter:
+    client: fs1

@@ -1,0 +1,112 @@
+case_id: TC-FAULT-CACHE-CLUSTER-003
+case_name: FAULT-CACHE-03 缓存节点缩扩容
+run_level: regression
+shared_cache_group: false
+desc: |
+  验证缓存节点缩容到单节点后读写仍正常，扩容恢复后旧数据和故障期间新写数据仍一致。
+  流程：准备缓存集群 → 写入基准数据 → 停止 cache2/cache3 → 验证 online=1 →
+        单节点读取和写入并验证 cache1 缓存增长 → 恢复集群 → 读取新旧数据并校验 md5。
+
+steps:
+- include: common/prepare_cache_cluster.yaml
+- include: common/mount_remote_cache_client_fill.yaml
+
+- step_name: fio_write
+  desc: 3 节点正常时写入 100M 基准数据（嵌入 md5 校验头）
+  parameter:
+    client: fs1
+    filename: test_fault_shrink_expand.dat
+    size: 100M
+    bs: 1M
+    rw: write
+    verify_data: md5
+  verify:
+    bw_mb_min: 1
+
+- step_name: stop_cache
+  desc: 缩容：停止缓存节点 cache2
+  parameter:
+    cache: cache2
+
+- step_name: stop_cache
+  desc: 缩容：停止缓存节点 cache3
+  parameter:
+    cache: cache3
+
+- step_name: verify_cache_member
+  desc: 验证缩容后缓存组 ${cache_group} 的 online 成员数为 1
+  parameter:
+    group_name: ${cache_group}
+    timeout: 120
+  verify:
+    online_count: 1
+
+- step_name: fio_read
+  desc: 单节点状态读取旧数据（md5 校验数据一致性）
+  parameter:
+    client: fs1
+    filename: test_fault_shrink_expand.dat
+    size: 100M
+    bs: 1M
+    rw: read
+    verify_data: md5
+  verify:
+    bw_mb_min: 1
+
+- step_name: capture_cache_usage
+  desc: 记录单节点状态写入前 cache1 used_bytes
+  parameter:
+    snapshot: before_single_node_write
+    caches: [cache1]
+
+- step_name: fio_write
+  desc: 单节点状态写入新数据（嵌入 md5 校验头）
+  parameter:
+    client: fs1
+    filename: test_fault_shrink_expand_new.dat
+    size: 50M
+    bs: 1M
+    rw: write
+    verify_data: md5
+  verify:
+    bw_mb_min: 1
+
+- step_name: verify_cache_usage_delta
+  desc: 验证单节点状态新增缓存落到 cache1
+  parameter:
+    before: before_single_node_write
+    caches: [cache1]
+    timeout: 60
+  verify:
+    cache1_delta_gt: 10MB
+
+- include: common/restore_cache_cluster.yaml
+
+- step_name: fio_read
+  desc: 扩容恢复后读取旧数据（md5 校验数据一致性）
+  parameter:
+    client: fs1
+    filename: test_fault_shrink_expand.dat
+    size: 100M
+    bs: 1M
+    rw: read
+    verify_data: md5
+  verify:
+    bw_mb_min: 1
+
+- step_name: fio_read
+  desc: 扩容恢复后读取故障期间新写数据（md5 校验数据一致性）
+  parameter:
+    client: fs1
+    filename: test_fault_shrink_expand_new.dat
+    size: 50M
+    bs: 1M
+    rw: read
+    verify_data: md5
+  verify:
+    bw_mb_min: 1
+
+- step_name: stop_and_umount
+  desc: 卸载客户端
+  parameter:
+    client: fs1

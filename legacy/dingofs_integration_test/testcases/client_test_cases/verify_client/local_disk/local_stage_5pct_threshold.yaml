@@ -1,0 +1,105 @@
+case_id: TC-CLIENT-DISK-003
+case_name: local_stage_5pct_threshold
+run_level: nightly
+shared_cache_group: false
+desc: |
+  客户端本地 stage 磁盘压力测试：构造 writeback stage 所在磁盘剩余低于 5% 的场景。
+  本用例不使用共享远程缓存组，cache_group 显式置空，使用本地 stage + 后端持久化验证。
+  验证点：
+    - stage/cache_dir 使用执行器自动分配的运行时唯一 loop 路径
+    - 低剩余空间条件下 writeback 写入仍能通过 flush 持久化
+    - 重新挂载后读取数据校验通过
+
+steps:
+  - step_name: setup_test_disk
+    desc: 创建 500MB 客户端本地 stage 测试磁盘
+    parameter:
+      client: fs1
+      size_mb: 500
+
+  - step_name: fill_test_disk
+    desc: 填充磁盘使 f_bfree 低于 5% 阈值
+    parameter:
+      client: fs1
+      free_space_ratio: 0.04
+      min_free_mb: 10
+
+  - step_name: mount_client
+    desc: 挂载客户端并将本地 stage/cache_dir 指向测试磁盘
+    parameter:
+      client: fs1
+      disk_resource: true
+      override_args:
+        --cache_store: disk
+        --enable_cache: false
+        --enable_stage: true
+        --cache_group: ""
+        --fill_group_cache: false
+        --vfs_data_writeback: true
+        --vfs_data_writeback_suffix: ""
+        --free_space_ratio: 0.05
+
+  - step_name: verify_mount
+    desc: 验证挂载点可访问
+    parameter:
+      client: fs1
+
+  - step_name: dd_write_with_verify
+    desc: 写入可校验数据，验证 stage 磁盘压力场景仍包含真实写 IO
+    parameter:
+      client: fs1
+      filename: local_stage_5pct_threshold.dat
+      bs: 1M
+      count: 4
+      checksum: sha256
+
+  - step_name: check_test_disk_usage
+    desc: 验证测试磁盘剩余空间低于 5% 阈值
+    parameter:
+      client: fs1
+    verify:
+      free_ratio_max: 0.05
+
+  - step_name: stop_and_umount
+    desc: 卸载客户端，触发 writeback flush
+    parameter:
+      client: fs1
+
+  - step_name: mount_client
+    desc: 重新挂载验证 writeback 后数据已持久化
+    parameter:
+      client: fs1
+      disk_resource: true
+      override_args:
+        --cache_store: disk
+        --enable_cache: false
+        --enable_stage: true
+        --cache_group: ""
+        --fill_group_cache: false
+        --vfs_data_writeback: true
+        --vfs_data_writeback_suffix: ""
+        --free_space_ratio: 0.05
+
+  - step_name: dd_read_with_verify
+    desc: 读取之前写入的数据并校验 sha256
+    parameter:
+      client: fs1
+      filename: local_stage_5pct_threshold.dat
+      bs: 1M
+      direct: true
+      checksum: sha256
+
+  - step_name: cleanup_client_data
+    desc: 清理客户端测试数据
+    parameter:
+      client: fs1
+
+  - step_name: stop_and_umount
+    desc: 卸载客户端
+    parameter:
+      client: fs1
+
+  - step_name: cleanup_test_disk
+    desc: 清理客户端测试磁盘
+    parameter:
+      client: fs1

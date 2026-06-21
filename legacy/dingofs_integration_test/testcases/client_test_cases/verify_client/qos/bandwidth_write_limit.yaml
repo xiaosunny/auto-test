@@ -1,0 +1,37 @@
+case_id: TC-CLIENT-QOS-004
+case_name: TC-QOS-04 写带宽限速（50MB/s）
+run_level: regression
+desc: |
+  设置io_bandwidth_write_mb=50，使用fio顺序写验证实际写带宽≤60MB/s（允许20%容差）
+  参考JuiceFS QoS验证方式：fio direct=1 + JSON输出精确校验
+
+steps:
+- step_name: mount_client
+  desc: "写带宽限速挂载（io_bandwidth_write_mb=50）"
+  parameter:
+    client: fs1
+    override_args:
+      --io_bandwidth_write_mb: 50
+- step_name: verify_mount
+  desc: "验证挂载点可访问"
+  parameter:
+    client: fs1
+- step_name: fio_write
+  desc: "fio顺序写入500M数据（受io_bandwidth_write_mb=50限速，验证实际带宽≤60MB/s）"
+  parameter:
+    client: fs1
+    filename: test_bw_write.dat
+    size: 500M
+    bs: 1M
+    rw: write
+  verify:
+    bw_mb_max: 60
+- step_name: cleanup_client_data
+  desc: "清理客户端测试数据"
+  parameter:
+    client: fs1
+
+- step_name: stop_and_umount
+  desc: "卸载挂载点"
+  parameter:
+    client: fs1

@@ -1,0 +1,66 @@
+case_id: TC-CACHE-NODE-MEMBER-005
+case_name: delete_cache_member
+run_level: regression
+desc: 验证删除缓存成员功能：成员下线解锁后执行 delete，验证成员从 MDS 列表消失
+
+steps:
+  # ── 启动缓存节点 ──────────────────────────────────────────────────
+  - step_name: start_cache
+    desc: "启动缓存节点 cache1（10.220.32.40）"
+    parameter:
+      cache: cache1
+      mode: conf
+      daemonize: true
+
+  - step_name: start_cache
+    desc: "启动缓存节点 cache2（10.220.32.41）"
+    parameter:
+      cache: cache2
+      mode: conf
+      daemonize: true
+
+  # ── 验证2个成员存在 ──────────────────────────────────────────────────
+  - step_name: list_cache_members
+    desc: "验证缓存成员数量为2"
+    parameter:
+      expect_group: ${cache_group}
+      expect_count: 2
+
+  # ── 使 cache2 下线并删除 member ─────────────────────────────────
+  - step_name: kill_cache_process
+    desc: "kill cache2 进程，使 member 进入 offline"
+    parameter:
+      cache: cache2
+      force: true
+
+  - step_name: wait_and_unlock_cache_member
+    desc: "等待 cache2 offline（state=3）后解锁"
+    parameter:
+      cache: cache2
+      timeout: 120
+
+  - step_name: delete_cache_member
+    desc: "删除 cache2 member"
+    parameter:
+      cache: cache2
+
+  # ── 验证成员数量减少 ──────────────────────────────────────────────────
+  - step_name: list_cache_members
+    desc: "验证删除后 ${cache_group} 组成员数量为1"
+    parameter:
+      expect_group: ${cache_group}
+      expect_count: 1
+
+  - step_name: list_cache_members
+    desc: "验证 cache2 member 已从 MDS 全量成员列表消失"
+    parameter:
+      timeout: 30
+      expect_member_not_exists:
+        cache: cache2
+
+  # ── 清理 ──────────────────────────────────────────────────────────────
+  - step_name: kill_cache_process
+    desc: "kill cache1 进程"
+    parameter:
+      cache: cache1
+      force: true

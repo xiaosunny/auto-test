@@ -1,0 +1,30 @@
+id: remote_read_cache_hit
+title: Remote read cache hit seed
+description: Seed YAML case for framework loading and baseline read verification.
+tags:
+  - remote_cache
+  - read_cache
+
+variables:
+  file_path: "{run_dir}/remote_read_cache_hit.bin"
+  file_size: 1KiB
+
+steps:
+  - name: write_file
+    action: file.write
+    params:
+      path: "{variables.file_path}"
+      size: "{variables.file_size}"
+      pattern: zero
+    output: written_file
+    verify:
+      - type: success
+  - name: read_file
+    action: file.read
+    params:
+      path: "{written_file.path}"
+    output: read_file
+    verify:
+      - type: md5_equal
+        actual: "{read_file.md5}"
+        expected: "{written_file.md5}"

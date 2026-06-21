@@ -1,0 +1,72 @@
+case_id: TC-CLIENT-CACHE-009
+case_name: 仅远程缓存（关闭本地缓存） | fill=False | writeback
+run_level: nightly
+desc: |
+  cache_store=none, enable_cache=false, enable_stage=true, cache_group=环境共享远程缓存组
+  fill_group_cache=false, vfs_data_writeback=true
+  写: 写入远程stage, 由远程缓存上传到S3, 硬链接到远程缓存的cache
+  读: 从远程缓存load
+steps:
+- step_name: mount_client
+  desc: 挂载客户端
+  parameter:
+    client: fs1
+    override_args:
+      --cache_store: none
+      --enable_cache: false
+      --enable_stage: true
+      --fill_group_cache: false
+      --vfs_data_writeback: true
+      --vfs_data_writeback_suffix: ''
+
+- step_name: verify_mount
+  desc: 验证挂载点可正常访问
+  parameter:
+    client: fs1
+- step_name: dd_write_with_verify
+  desc: '写入: 写入远程stage, 由远程缓存上传S3并硬链接到远程cache'
+  parameter:
+    client: fs1
+    filename: cache_mode_remote_only_fill_false_writeback_${run_id}.dat
+    bs: 1M
+    count: 50
+    checksum: true
+  verify:
+    fuse_write: '>0'
+    remotecache_stage: '>0'
+    blockcache_stage: '=0'
+    blockcache_cache: '=0'
+- step_name: dd_read_with_verify
+  desc: '首次读: 从远程缓存load'
+  parameter:
+    client: fs1
+    filename: cache_mode_remote_only_fill_false_writeback_${run_id}.dat
+    bs: 1M
+    direct: true
+    checksum: true
+  verify:
+    remotecache_load: '>0'
+    blockcache_load: '=0'
+    object_get: '=0'
+- step_name: dd_read_with_verify
+  desc: '第二次读: 不清理缓存，从远程缓存load（iflag=direct绕过页缓存）'
+  parameter:
+    client: fs1
+    filename: cache_mode_remote_only_fill_false_writeback_${run_id}.dat
+    bs: 1M
+    direct: true
+    checksum: true
+  verify:
+    remotecache_load: '>0'
+    blockcache_load: '=0'
+    object_get: '=0'
+
+- step_name: cleanup_client_data
+  desc: "清理客户端测试数据"
+  parameter:
+    client: fs1
+
+- step_name: stop_and_umount
+  desc: 卸载客户端
+  parameter:
+    client: fs1

@@ -1,0 +1,50 @@
+case_id: TC-CLIENT-SMOKE-008
+case_name: smoke_remote_cache_e2e
+run_level: smoke
+desc: 轻量冒烟：使用共享远程缓存组挂载客户端，验证远程缓存写入和读取链路
+
+steps:
+  - step_name: mount_client
+    desc: 挂载客户端并开启远程缓存填充
+    parameter:
+      client: fs1
+      mode: conf
+      override_args:
+        --cache_store: none
+        --enable_cache: false
+        --enable_stage: true
+        --fill_group_cache: true
+        --vfs_data_writeback: false
+
+  - step_name: verify_mount
+    desc: 验证挂载点可正常访问
+    parameter:
+      client: fs1
+
+  - step_name: dd_write_with_verify
+    desc: 写入4MB可校验数据
+    parameter:
+      client: fs1
+      filename: smoke_remote_cache_e2e.dat
+      bs: 1M
+      count: 4
+      checksum: true
+
+  - step_name: dd_read_with_verify
+    desc: 直读4MB数据并验证checksum一致
+    parameter:
+      client: fs1
+      filename: smoke_remote_cache_e2e.dat
+      bs: 1M
+      direct: true
+      checksum: true
+
+  - step_name: cleanup_client_data
+    desc: 清理客户端测试数据
+    parameter:
+      client: fs1
+
+  - step_name: stop_and_umount
+    desc: 卸载挂载点
+    parameter:
+      client: fs1

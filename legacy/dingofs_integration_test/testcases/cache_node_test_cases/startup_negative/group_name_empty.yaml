@@ -1,0 +1,22 @@
+case_id: TC-CACHE-NODE-NEG-004
+case_name: cache_start_empty_group_name
+run_level: regression
+desc: |
+  验证 group_name 为空时 dingo-cache 启动失败，避免注册空 group 的缓存成员。
+
+steps:
+  - step_name: start_cache_expect_fail
+    desc: --group_name 为空时启动失败
+    parameter:
+      cache: cache1
+      mode: args
+      override_args:
+        --group_name: ""
+      timeout: 20
+    verify:
+      process_not_running: true
+      candidate_member_absent: true
+      failure_reason_contains_any:
+        - "failed validation of new value '' for flag 'group_name'"
+        - "flag 'group_name'"
+      failure_reason_window_s: 120

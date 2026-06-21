@@ -1,0 +1,61 @@
+case_name: verify_copy_to_root_with_quota_file_between_fs
+desc: 验证跨系统移动文件，文件系统quota生效
+steps:
+    - step_name: clear_fs
+      desc: 清理文件系统fs1
+    - step_name: clear_fs
+      desc: 清理文件系统fs2
+      parameter:
+        client: fs2
+    - step_name: set_fs_quota
+      desc: 设置文件系统quota,capacity=1,inodes=2
+      parameter:
+        client: fs1
+        capacity: 1
+        inodes: 2
+    - step_name: set_fs_quota
+      desc: 设置文件系统quota,capacity=1,inodes=2
+      parameter:
+        client: fs2
+        capacity: 1
+        inodes: 2
+    - step_name: set_folder_quota
+      desc: 设置文件系统quota,capacity=1,inodes=2
+      parameter:
+        client: fs2
+        capacity: 1
+        inodes: 2
+    - step_name: create_file_success
+      desc: 创建文件，用量小于capacity值,创建成功
+      parameter:
+        path: /
+        size: 1G
+        name: test.txt
+    - step_name: get_fs_quota
+      desc: 校验fs1的quota
+      parameter:
+        client: fs1
+      verify:
+        USED: 1.0 GiB
+        IUSED: 2
+    - step_name: copy_file_success
+      desc: 文件从fs1移动到fs2
+      parameter:
+        source_client: fs1
+        source_path: /test.txt
+        target_client: fs2
+        target_path: /test.txt
+    - step_name: get_fs_quota
+      desc: 校验fs1的quota
+      parameter:
+        client: fs1
+      verify:
+        USED: 1.0 GiB
+        IUSED: 2
+    - step_name: get_fs_quota
+      desc: 校验fs1的quota
+      parameter:
+        client: fs2
+      verify:
+        USED: 1.0 GiB
+        IUSED: 2

@@ -1,0 +1,25 @@
+case_id: TC-CLIENT-IO-SC-008
+case_name: TC-SC-08 Single-Client 64M Block Size Test
+run_level: regression
+desc: 单客户端使用64M块大小读写测试
+steps:
+  - step_name: fio_write
+    desc: 写入64M块测试文件
+    parameter:
+      client: fs1
+      filename: single_test_64m.dat
+      size: 1G
+      bs: 64M
+      rw: write
+      numjobs: 1
+      verify_data: md5
+  - step_name: fio_read
+    desc: 读取64M块测试文件
+    parameter:
+      client: fs1
+      filename: single_test_64m.dat
+      size: 1G
+      bs: 64M
+      rw: read
+      numjobs: 1
+      verify_data: md5

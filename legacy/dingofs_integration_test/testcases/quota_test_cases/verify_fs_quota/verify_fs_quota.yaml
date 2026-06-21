@@ -1,0 +1,50 @@
+case_name: verify_fs_quota
+desc: 验证文件系统根目录quota生效
+steps:
+    - step_name: clear_fs
+      desc: 清理文件系统
+    - step_name: set_fs_quota
+      desc: 设置文件系统quota,capacity=3,inodes=6
+      parameter:
+        client: fs1
+        capacity: 3
+        inodes: 6
+    - step_name: create_file_success
+      desc: 创建文件，用量小于capacity值,创建成功
+      parameter:
+        path: /
+        size: 1G
+    - step_name: get_fs_quota
+      desc: 校验目录的quota
+      parameter:
+        client: fs1
+      verify:
+        USED: 1.0 GiB
+        IUSED: 2
+    - step_name: create_file_success
+      desc: 创建文件，用量小于capacity值，创建成功
+      parameter:
+        path: /
+        size: 1G
+    - step_name: create_file_success
+      desc: 创建文件，用量等于capacity值，创建成功
+      parameter:
+        path: /
+        size: 1G
+    - step_name: create_file_fail
+      desc: 创建文件，用量大于capacity值，创建失败
+      parameter:
+        path: /
+        size: 1G
+    - step_name: create_folder_success
+      desc: 创建文件夹成功，用量等于inodes
+      parameter:
+        #client: fs1
+        path: /
+        folder_name: folder1
+    - step_name: create_folder_fail
+      desc: 创建文件夹失败,用量大于inodes
+      parameter:
+        #client: fs1
+        path: /
+        folder_name: folder2

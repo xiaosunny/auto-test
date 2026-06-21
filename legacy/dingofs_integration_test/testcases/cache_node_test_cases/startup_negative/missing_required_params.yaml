@@ -1,0 +1,24 @@
+case_id: TC-CACHE-NODE-NEG-001
+case_name: cache_start_missing_required_params
+run_level: regression
+desc: |
+  验证 dingo-cache 启动时缺少当前产品行为下明确必需的 --id 会失败，
+  且不会残留进程或注册异常 member。group_name 缺失会按产品默认值 default 启动，
+  mds_addrs 缺失会出现进程存活但不注册 member 的行为，因此不在本启动失败用例中断言。
+
+steps:
+  - step_name: start_cache_expect_fail
+    desc: 缺少 --id 时启动失败
+    parameter:
+      cache: cache1
+      mode: args
+      remove_args:
+        - --id
+      timeout: 20
+    verify:
+      process_not_running: true
+      candidate_member_absent: true
+      failure_reason_contains_any:
+        - "--id must be set"
+        - "default value fails validation"
+      failure_reason_window_s: 120

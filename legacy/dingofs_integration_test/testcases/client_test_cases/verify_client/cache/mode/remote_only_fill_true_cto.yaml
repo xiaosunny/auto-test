@@ -1,0 +1,83 @@
+case_id: TC-CLIENT-CACHE-010
+case_name: 仅远程缓存（关闭本地缓存） | fill=True | cto
+run_level: regression
+desc: |
+  cache_store=none, enable_cache=false, enable_stage=true, cache_group=环境共享远程缓存组
+  fill_group_cache=true, vfs_data_writeback=false
+  写: 上传S3, 异步写入远程缓存
+  读: 从remotecache中load读取
+steps:
+- step_name: mount_client
+  desc: 挂载客户端
+  parameter:
+    client: fs1
+    override_args:
+      --cache_store: none
+      --enable_cache: false
+      --enable_stage: true
+      --fill_group_cache: true
+      --vfs_data_writeback: false
+- step_name: verify_mount
+  desc: 验证挂载点可正常访问
+  parameter:
+    client: fs1
+- step_name: capture_cache_usage
+  desc: 记录写入前远程缓存节点 used_bytes
+  parameter:
+    snapshot: before_remote_fill_true_cto_write
+- step_name: dd_write_with_verify
+  desc: '写入: 上传S3, 异步写入远程缓存'
+  parameter:
+    client: fs1
+    filename: cache_mode_remote_only_fill_true_cto_${run_id}.dat
+    bs: 1M
+    count: 50
+    checksum: true
+  verify:
+    fuse_write: '>0'
+    object_put: '>0'
+    remotecache_cache: '>0'
+    remotecache_stage: '=0'
+    blockcache_stage: '=0'
+    blockcache_cache: '=0'
+- step_name: verify_cache_usage_delta
+  desc: 验证 fill=true 写入后远程缓存节点 used_bytes 增长
+  parameter:
+    before: before_remote_fill_true_cto_write
+    timeout: 30
+  verify:
+    total_delta_gt: 10MB
+- step_name: dd_read_with_verify
+  desc: '首次读: 从远程缓存load, 命中率100%'
+  parameter:
+    client: fs1
+    filename: cache_mode_remote_only_fill_true_cto_${run_id}.dat
+    bs: 1M
+    direct: true
+    checksum: true
+  verify:
+    remotecache_load: '>0'
+    remotecache_hit: 100.0%
+    object_get: '=0'
+    blockcache_load: '=0'
+- step_name: dd_read_with_verify
+  desc: '第二次读: 不清理缓存，从分布式缓存load（iflag=direct绕过页缓存）'
+  parameter:
+    client: fs1
+    filename: cache_mode_remote_only_fill_true_cto_${run_id}.dat
+    bs: 1M
+    direct: true
+    checksum: true
+  verify:
+    remotecache_load: '>0'
+    object_get: '=0'
+    blockcache_load: '=0'
+- step_name: cleanup_client_data
+  desc: "清理客户端测试数据"
+  parameter:
+    client: fs1
+
+- step_name: stop_and_umount
+  desc: 卸载客户端
+  parameter:
+    client: fs1

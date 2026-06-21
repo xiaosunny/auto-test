@@ -1,0 +1,60 @@
+case_id: TC-CACHE-NODE-DISK-001
+case_name: remote_cache_10pct_threshold
+run_level: nightly
+desc: |
+  远程缓存磁盘容量测试①：验证 cache node 磁盘剩余10%时触发 cache_full 和容量阈值日志
+  原理：free_space_ratio=0.10，磁盘使用率 > 90% 时触发
+  说明：本测试不验证客户端真实 IO 降级，仅验证 remote cache node 自身阈值检测。
+  验证方式：
+    - vars: dingofs_disk_cache_0_cache_full = 1
+    - 日志: "Disk usage is so high" 包含 "stop(cache=Y"
+
+steps:
+  - step_name: setup_test_disk
+    desc: 创建 500MB 测试磁盘（loop 设备）
+    parameter:
+      cache: cache1
+      size_mb: 500
+
+  - step_name: fill_test_disk
+    desc: 填充磁盘使 f_bfree 低于 10% 阈值（直接通过 statvfs 计算精确填充量）
+    parameter:
+      cache: cache1
+      free_space_ratio: 0.10
+      min_free_mb: 10
+
+  - step_name: start_cache_with_options
+    desc: 启动缓存节点（指向测试磁盘，free_space_ratio=0.10）
+    parameter:
+      cache: cache1
+      cache_size_mb: 40
+      free_space_ratio: 0.10
+      daemonize: true
+
+  - step_name: check_cache_var
+    desc: 验证 cache_full=1（磁盘剩余低于10%阈值）
+    parameter:
+      cache: cache1
+      var_name: dingofs_disk_cache_0_cache_full
+      timeout: 15
+    verify:
+      expected_value: "1"
+
+  - step_name: check_cache_log
+    desc: 验证日志包含磁盘容量阈值告警记录
+    parameter:
+      cache: cache1
+      timeout: 15
+    verify:
+      pattern: "stop(cache=Y"
+
+  - step_name: kill_cache_process
+    desc: 停止缓存节点
+    parameter:
+      cache: cache1
+      force: true
+
+  - step_name: cleanup_test_disk
+    desc: 清理测试磁盘
+    parameter:
+      cache: cache1

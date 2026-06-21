@@ -1,0 +1,27 @@
+case_id: TC-CLIENT-IO-SC-010
+case_name: TC-SC-10 Single-Client 20G Total Write Test
+run_level: nightly
+desc: 单客户端总写入量20G测试
+steps:
+  - step_name: fio_write
+    desc: 写入20G测试文件
+    parameter:
+      client: fs1
+      filename: single_total_20g.dat
+      size: 20G
+      bs: 1M
+      rw: write
+      numjobs: 1
+      verify_data: md5
+      fio_timeout: 600
+  - step_name: fio_read
+    desc: 读取20G测试文件
+    parameter:
+      client: fs1
+      filename: single_total_20g.dat
+      size: 20G
+      bs: 1M
+      rw: read
+      numjobs: 1
+      verify_data: md5
+      fio_timeout: 600

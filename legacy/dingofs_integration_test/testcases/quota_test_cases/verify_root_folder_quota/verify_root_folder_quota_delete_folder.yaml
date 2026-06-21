@@ -1,0 +1,46 @@
+case_name: verify_root_folder_quota_delete_folder
+desc: 验证quota能正确处理删除文件夹
+steps:
+    - step_name: clear_fs
+      desc: 清理文件系统
+    - step_name: set_folder_quota
+      desc: 设置文件系统quota,capacity=3,inodes=6
+      parameter:
+        client: fs1
+        capacity: 3
+        inodes: 6
+    - step_name: create_folder_success
+      desc: 创建文件，用量小于capacity值,创建成功
+      parameter:
+        path: /
+        name: test1
+    - step_name: get_folder_quota
+      desc: 校验目录的quota
+      parameter:
+        client: fs1
+      verify:
+        USED: 0 B
+        IUSED: 2
+    - step_name: create_file_success
+      desc: 创建文件，用量小于capacity值，创建成功
+      parameter:
+        path: /test1/
+        size: 1G
+    - step_name: get_folder_quota
+      desc: 校验目录的quota
+      parameter:
+        client: fs1
+      verify:
+        USED: 1.0 GiB
+        IUSED: 3
+    - step_name: delete_file
+      desc: 删除文件
+      parameter:
+        name: test1
+    - step_name: get_folder_quota
+      desc: 校验目录的quota
+      parameter:
+        client: fs1
+      verify:
+        USED: 0 B
+        IUSED: 1

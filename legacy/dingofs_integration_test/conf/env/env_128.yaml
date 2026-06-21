@@ -1,0 +1,39 @@
+env_128_base:
+  base: null
+  client:
+    bin_path: /home/dingofs/pkg/dingofs/dingo-fuse
+    client_conf:
+      disk_cache.cache_dir: /mnt/disk1/robot-data/cache-data:10240
+      mds.addr: 172.30.14.128:6900,172.30.14.128:6901,172.30.14.128:6902
+      vfs.dummy_server.port: 10100
+    fs_name: robot-test-sx
+    log_path: /mnt/disk1/robot-logs/client-logs/logs
+    mount_path: /mnt/disk1/mount-dir/robot_test
+    script_path: /mnt/disk1/robot-script/client
+  dingo_tool_path: /home/dingofs/pkg/dingofs/dingo
+  remote-cache:
+    bin_path: /home/dingofs/pkg/dingofs/dingo-cache
+    deploy_path: /mnt/disk1/robot-script/cache
+    log_path: /mnt/disk1/robot-logs/cache-logs/logs
+    remote_cache_conf:
+      --cache_dir: /mnt/disk1/robot-data/cache-data
+      --group_name: robot_test_cache_group_128
+      --listen_ip: 172.30.14.128
+      --listen_port: 11100
+      --logdir: /mnt/disk1/robot-logs/cache-logs/logs
+      --loglevel: 0
+      --mds_addrs: 172.30.14.128:6900,172.30.14.128:6901,172.30.14.128:6902
+  storage:
+    partition_type: mono
+    storage_env: jgy_new
+    storage_type: s3
+env_128_rados:
+  base: env_128_base
+  storage:
+    partition_type: hash
+    storage_type: rados
+env_128_s3:
+  base: env_128_base
+  storage:
+    partition_type: mono
+    storage_type: s3

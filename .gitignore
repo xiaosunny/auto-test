@@ -1,0 +1,22 @@
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Virtual environments
+.venv/
+
+# Runtime artifacts
+output/
+.tmp/
+
+# Local generated test files
+baseline.bin
+
+# Legacy migration runtime artifacts
+legacy/dingofs_integration_test/log/
+legacy/dingofs_integration_test/allure-results/
+legacy/dingofs_integration_test/allure-report/
+legacy/dingofs_integration_test/.pytest_cache/
+legacy/dingofs_integration_test/**/__pycache__/
+legacy/dingofs_integration_test/**/*.pyc

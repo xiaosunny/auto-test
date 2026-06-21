@@ -1,0 +1,81 @@
+case_id: TC-CLIENT-DISK-002
+case_name: local_cache_disk_full_read_fallback
+run_level: nightly
+shared_cache_group: false
+desc: |
+  客户端本地 cache 运行中磁盘压力场景：客户端已挂载后将 cache_dir 所在磁盘填充到低剩余空间。
+  本用例验证读取不会因本地 cache 写入受限而失败，并通过 checksum 确认数据一致。
+  本用例不使用共享远程缓存组，cache_group 显式置空，仅验证低剩余空间下读取可用性和数据一致性。
+  该用例覆盖“运行中磁盘变为低剩余空间”的真实场景，与挂载前低剩余空间用例互补。
+
+steps:
+  - step_name: setup_test_disk
+    desc: 创建 500MB 客户端本地 cache 测试磁盘
+    parameter:
+      client: fs1
+      size_mb: 500
+
+  - step_name: mount_client
+    desc: 挂载客户端并使用测试磁盘作为本地 cache_dir
+    parameter:
+      client: fs1
+      disk_resource: true
+      override_args:
+        --cache_store: disk
+        --enable_cache: true
+        --enable_stage: false
+        --cache_group: ""
+        --fill_group_cache: false
+        --free_space_ratio: 0.10
+
+  - step_name: verify_mount
+    desc: 验证挂载点可访问
+    parameter:
+      client: fs1
+
+  - step_name: dd_write_with_verify
+    desc: 写入可校验数据到后端
+    parameter:
+      client: fs1
+      filename: local_cache_read_fallback.dat
+      bs: 1M
+      count: 16
+      checksum: sha256
+
+  - step_name: fill_test_disk
+    desc: 在客户端运行中填充 cache_dir 所在磁盘到低于 10% 剩余空间
+    parameter:
+      client: fs1
+      free_space_ratio: 0.06
+      min_free_mb: 10
+
+  - step_name: dd_read_with_verify
+    desc: 使用 direct 读取；cache_dir 磁盘低剩余空间下读取仍应成功并保持数据一致
+    parameter:
+      client: fs1
+      filename: local_cache_read_fallback.dat
+      bs: 1M
+      direct: true
+      checksum: sha256
+
+  - step_name: check_test_disk_usage
+    desc: 验证测试磁盘剩余空间低于 10% 阈值
+    parameter:
+      client: fs1
+    verify:
+      free_ratio_max: 0.10
+
+  - step_name: cleanup_client_data
+    desc: 清理客户端测试数据
+    parameter:
+      client: fs1
+
+  - step_name: stop_and_umount
+    desc: 卸载客户端
+    parameter:
+      client: fs1
+
+  - step_name: cleanup_test_disk
+    desc: 清理客户端测试磁盘
+    parameter:
+      client: fs1

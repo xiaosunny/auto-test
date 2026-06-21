@@ -1,0 +1,22 @@
+case_id: TC-CLIENT-SMOKE-005
+case_name: smoke_cache_mount_basic
+run_level: smoke
+shared_cache_group: false
+desc: |
+  轻量冒烟：本地磁盘缓存 CTO 配置挂载后执行1MB基础读写并正常卸载。
+  本用例不使用共享远程缓存组，cache_group 显式置空。
+
+steps:
+  - step_name: mount_client
+    desc: 本地磁盘缓存 CTO 模式挂载客户端
+    parameter:
+      client: fs1
+      override_args:
+        --cache_store: disk
+        --enable_cache: true
+        --enable_stage: true
+        --fill_group_cache: false
+        --cache_group: ""
+        --vfs_data_writeback: false
+
+  - include: common/smoke_rw_verify_and_umount.yaml

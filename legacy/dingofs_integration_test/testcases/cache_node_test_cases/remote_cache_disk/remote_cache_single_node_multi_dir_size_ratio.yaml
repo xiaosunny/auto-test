@@ -1,0 +1,57 @@
+case_id: TC-CACHE-NODE-DISK-004
+case_name: remote_cache_single_node_multi_dir_size_ratio
+run_level: regression
+desc: |
+  验证单个 remote cache node 支持通过 path:size 格式配置多个 cache_dir。
+  本用例属于 cache_node 模块，只覆盖 dingo-cache 启动、member 注册和多个 disk cache 实例初始化。
+  cache_node 模块没有客户端挂载和 IO 能力，因此不验证数据写入后的容量比例分布；
+  如需验证真实 IO 按 1:2 分布，需要放到 client/fault 模块并引入客户端写入与 used_bytes 比例校验。
+
+steps:
+  - step_name: start_cache
+    desc: 使用两个 path:size cache_dir 启动 cache1，容量比例为 10240:20480，即 1:2
+    parameter:
+      cache: cache1
+      mode: args
+      daemonize: true
+      args:
+        --cache_dir: ${runtime_tmp_dir}/single-node-size-ratio/cache-dir-0:10240,${runtime_tmp_dir}/single-node-size-ratio/cache-dir-1:20480
+
+  - step_name: verify_cache_running
+    desc: 验证 cache1 进程已正常启动
+    parameter:
+      cache: cache1
+
+  - step_name: list_cache_members
+    desc: 验证 cache1 已注册到 ${cache_group} 且 online
+    parameter:
+      expect_group: ${cache_group}
+      expect_count: 1
+      expect_online_count: 1
+      expect_state:
+        cache: cache1
+        state: 1
+
+  - step_name: check_cache_var
+    desc: 验证第一个 path:size cache_dir 对应 disk cache 初始化正常
+    parameter:
+      cache: cache1
+      var_name: dingofs_disk_cache_0_cache_full
+      timeout: 15
+    verify:
+      expected_value: "0"
+
+  - step_name: check_cache_var
+    desc: 验证第二个 path:size cache_dir 对应 disk cache 初始化正常
+    parameter:
+      cache: cache1
+      var_name: dingofs_disk_cache_1_cache_full
+      timeout: 15
+    verify:
+      expected_value: "0"
+
+  - step_name: kill_cache_process
+    desc: 停止缓存节点
+    parameter:
+      cache: cache1
+      force: true

@@ -1,0 +1,110 @@
+'env_40_dingofs-tikv':
+  base: null
+  mds_addr: '10.220.32.40:26100,10.220.32.41:26100,10.220.32.42:26100'
+  dingo_tool_path: /home/dingofs/pkg/dingo
+  smooth_upgrade_target_client_binary: /home/dingofs/.dingo/components/dingo-client/v1/dingo-client
+  ssh_user: dingofs
+  clients:
+    - host: '10.220.32.40'
+      fs_name: dingofs-main-auto
+      client_count: 1
+      dingo_tool_path: /home/dingofs/pkg/dingo
+      mount_path: /home/dingofs/mount_dingofs_tikv
+      client_conf_path: /home/dingofs/pkg/v52/client-tikv/client.conf
+      client_conf:
+        --vfs_dummy_server_port: 10801
+        --log_dir: /mnt/dingofs-server1/logs/client-logs-tikv
+        --cache_store: none
+        --cache_dir: /mnt/cache3/dingofs-local-cache-tikv
+        --enable_stage: true
+        --enable_cache: false
+        --cache_group:
+        --fill_group_cache: true
+        --log_level: INFO
+        --log_v: 9
+        --vfs_meta_compact_chunk_enable: true
+        --vfs_data_writeback: false
+        --vfs_prefetch_blocks: 0
+        --vfs_data_writeback_suffix: .txt:.yaml
+    - host: '10.220.32.41'
+      fs_name: dingofs-main-auto
+      client_count: 1
+      dingo_tool_path: /home/dingofs/pkg/dingo
+      mount_path: /home/dingofs/mount_dingofs_tikv
+      client_conf_path: /home/dingofs/pkg/v52/client-tikv/client.conf
+      client_conf:
+        --vfs_dummy_server_port: 10801
+        --log_dir: /mnt/dingofs-server1/logs/client-logs-tikv
+        --cache_store: none
+        --cache_dir: /mnt/cache3/dingofs-local-cache-tikv
+        --enable_stage: true
+        --enable_cache: false
+        --cache_group:
+        --fill_group_cache: true
+        --log_level: INFO
+        --log_v: 9
+        --vfs_meta_compact_chunk_enable: true
+        --vfs_data_writeback: false
+        --vfs_prefetch_blocks: 0
+        --vfs_data_writeback_suffix: .txt:.yaml
+    - host: '10.220.32.42'
+      fs_name: dingofs-main-auto
+      client_count: 1
+      dingo_tool_path: /home/dingofs/pkg/dingo
+      mount_path: /home/dingofs/mount_dingofs_tikv
+      client_conf_path: /home/dingofs/pkg/v52/client-tikv/client.conf
+      client_conf:
+        --vfs_dummy_server_port: 10801
+        --log_dir: /mnt/dingofs-server1/logs/client-logs-tikv
+        --cache_store: none
+        --cache_dir: /mnt/cache3/dingofs-local-cache-tikv
+        --enable_stage: true
+        --enable_cache: false
+        --cache_group:
+        --fill_group_cache: true
+        --log_level: INFO
+        --log_v: 9
+        --vfs_meta_compact_chunk_enable: true
+        --vfs_data_writeback: false
+        --vfs_prefetch_blocks: 0
+        --vfs_data_writeback_suffix: .txt:.yaml
+  remote_caches:
+    - host: '10.220.32.40'
+      dingo_tool_path: /home/dingofs/pkg/dingo
+      remote_cache_count: 1
+      remote_cache_conf_path: /home/dingofs/pkg/v52/cache-tikv/dingo-cache.conf
+      remote_cache_conf:
+        --id: bc2a1107-e8b3-44af-818f-1e6ca5e5e835
+        --group_name: client-gn-auto-tikv
+        --listen_ip: 10.220.32.40
+        --listen_port: 50021
+        --mds_addrs: 10.220.32.40:26100,10.220.32.41:26100,10.220.32.42:26100
+        --cache_dir: /mnt/cache2/dingofs-remote-cache-auto-tikv
+        --log_dir: /mnt/dingofs-server1/logs/cache-logs-tikv
+        --log_v: 9
+    - host: '10.220.32.41'
+      dingo_tool_path: /home/dingofs/pkg/dingo
+      remote_cache_count: 1
+      remote_cache_conf_path: /home/dingofs/pkg/v52/cache-tikv/dingo-cache.conf
+      remote_cache_conf:
+        --id: 13938a45-6088-406f-8591-d6454c382d9d
+        --group_name: client-gn-auto-tikv
+        --listen_ip: 10.220.32.41
+        --listen_port: 50021
+        --mds_addrs: 10.220.32.40:26100,10.220.32.41:26100,10.220.32.42:26100
+        --cache_dir: /mnt/cache2/dingofs-remote-cache-auto-tikv
+        --log_dir: /mnt/dingofs-server1/logs/cache-logs-tikv
+        --log_v: 9
+    - host: '10.220.32.42'
+      dingo_tool_path: /home/dingofs/pkg/dingo
+      remote_cache_count: 1
+      remote_cache_conf_path: /home/dingofs/pkg/v52/cache-tikv/dingo-cache.conf
+      remote_cache_conf:
+        --id: d985b91d-23b6-416a-89e3-269d76c3a85d
+        --group_name: client-gn-auto-tikv
+        --listen_ip: 10.220.32.42
+        --listen_port: 50021
+        --mds_addrs: 10.220.32.40:26100,10.220.32.41:26100,10.220.32.42:26100
+        --cache_dir: /mnt/cache2/dingofs-remote-cache-auto-tikv
+        --log_dir: /mnt/dingofs-server1/logs/cache-logs-tikv
+        --log_v: 9

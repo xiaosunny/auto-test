@@ -1,0 +1,99 @@
+# case_id: TC-CLIENT-DISK-005
+# case_name: local_cache_dir_permission_denied_fallback
+# run_level: nightly
+# shared_cache_group: false
+# desc: |
+#   客户端本地 cache_dir 权限异常降级场景：挂载前将运行时唯一 cache_dir 设置为 000。
+#   本用例不使用共享远程缓存组，cache_group 显式置空，仅验证本地 cache_dir 权限异常降级路径。
+#   预期客户端仍可启动并挂载成功，读写 IO 正常回源/落后端，日志中记录本地缓存目录权限错误。
+
+# steps:
+#   - step_name: prepare_client_path
+#     desc: 准备本用例独立客户端日志目录，避免命中过期日志
+#     parameter:
+#       client: fs1
+#       path: /tmp/dingo-client-cache-dir-permission-denied-${run_id}/logs
+#       type: directory
+#       mode: "700"
+#       clean_before: true
+#       remove_on_cleanup: false
+
+#   - step_name: prepare_client_path
+#     desc: 将运行时唯一本地 cache_dir 设置为无权限目录
+#     parameter:
+#       client: fs1
+#       path_kind: disk_cache_dir
+#       type: directory
+#       mode: "000"
+#       clean_before: true
+#       restore_mode: "700"
+
+#   - step_name: mount_client
+#     desc: 本地 cache_dir 无权限时客户端仍应启动成功并降级
+#     parameter:
+#       client: fs1
+#       disk_resource: true
+#       override_args:
+#         --cache_store: disk
+#         --enable_cache: true
+#         --enable_stage: false
+#         --cache_group: ""
+#         --fill_group_cache: false
+#         --log_dir: /tmp/dingo-client-cache-dir-permission-denied-${run_id}/logs
+
+#   - step_name: verify_mount
+#     desc: 验证挂载点可访问
+#     parameter:
+#       client: fs1
+
+#   - step_name: dd_write_with_verify
+#     desc: 写入可校验数据，验证本地 cache_dir 异常不影响写入
+#     parameter:
+#       client: fs1
+#       filename: local_cache_dir_permission_denied_${run_id}.dat
+#       bs: 1M
+#       count: 8
+#       checksum: true
+
+#   - step_name: dd_read_with_verify
+#     desc: direct 读取并校验数据，验证本地 cache 降级后仍可回源读取
+#     parameter:
+#       client: fs1
+#       filename: local_cache_dir_permission_denied_${run_id}.dat
+#       bs: 1M
+#       direct: true
+#       checksum: true
+
+#   - step_name: check_client_log
+#     desc: 验证客户端日志记录本地 cache_dir 权限错误
+#     parameter:
+#       client: fs1
+#       log_dir: /tmp/dingo-client-cache-dir-permission-denied-${run_id}/logs
+#       timeout: 60
+#     verify:
+#       pattern: "Permission denied|permission denied|Operation not permitted|operation not permitted|access denied|Access denied"
+
+#   - step_name: cleanup_client_data
+#     desc: 清理客户端测试数据
+#     parameter:
+#       client: fs1
+
+#   - step_name: stop_and_umount
+#     desc: 卸载客户端
+#     parameter:
+#       client: fs1
+
+#   - step_name: cleanup_client_path
+#     desc: 恢复本地 cache_dir 权限，便于后续运行时目录清理
+#     parameter:
+#       client: fs1
+#       path_kind: disk_cache_dir
+#       mode: "700"
+
+#   - step_name: cleanup_client_path
+#     desc: 清理本用例独立客户端日志目录
+#     parameter:
+#       client: fs1
+#       path: /tmp/dingo-client-cache-dir-permission-denied-${run_id}/logs
+#       mode: "700"
+#       remove: true

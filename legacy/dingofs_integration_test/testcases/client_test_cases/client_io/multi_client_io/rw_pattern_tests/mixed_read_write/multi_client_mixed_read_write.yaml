@@ -1,0 +1,47 @@
+case_id: TC-CLIENT-IO-MC-010
+case_name: 三客户端读写混合并发功能回归
+run_level: regression
+desc: 三客户端读写混合并发功能回归测试
+steps:
+  - step_name: fio_write_clients
+    desc: 准备混合并发读取数据
+    parameter:
+      clients:
+        - fs1
+        - fs2
+      filename_prefix: mixed_seed
+      size: 512M
+      bs: 1M
+      rw: write
+      numjobs: 1
+      direct: true
+      verify_data: md5
+  - step_name: fio_mixed_clients
+    desc: fs1/fs2 读旧文件同时 fs3 写新文件
+    parameter:
+      size: 512M
+      bs: 1M
+      numjobs: 1
+      direct: true
+      verify_data: md5
+      operations:
+        - op: read
+          client: fs1
+          filename: mixed_seed_fs1.dat
+        - op: read
+          client: fs2
+          filename: mixed_seed_fs2.dat
+        - op: write
+          client: fs3
+          filename: mixed_new_fs3.dat
+  - step_name: fio_read
+    desc: 校验 fs3 混合并发写入的数据
+    parameter:
+      client: fs3
+      filename: mixed_new_fs3.dat
+      size: 512M
+      bs: 1M
+      rw: read
+      numjobs: 1
+      direct: true
+      verify_data: md5

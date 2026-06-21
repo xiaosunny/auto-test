@@ -1,0 +1,29 @@
+# Example only.
+# Real cache runs should use cache_nodes[].cache_conf from the cluster YAML.
+# For the 16-cluster environment that points to the remote base conf:
+# /mnt/disk7/jenkins/jenkins_workdir/dingofs-discache/script_cache_30020/dingo-cache.conf
+
+############################# cache group node
+--group_name=default
+--group_weight=100
+--max_range_size_kb=128
+--periodic_heartbeat_interval_s=3
+
+############################# block cache
+--cache_store=disk
+--enable_stage=true
+--enable_cache=true
+--upload_stage_max_inflights=32
+
+############################# disk cache
+--cache_size_mb=1024
+--free_space_ratio=0.1
+--cache_expire_s=259200
+--cache_cleanup_expire_interval_ms=1000
+
+############################# disk state
+--disk_state_tick_duration_s=60
+--disk_state_normal2unstable_error_num=3
+--disk_state_unstable2normal_succ_num=10
+--disk_state_unstable2down_s=300
+--disk_state_check_duration_ms=3000

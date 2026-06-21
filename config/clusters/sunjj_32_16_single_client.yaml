@@ -1,0 +1,109 @@
+cluster:
+  name: sunjj-32-16-single-client
+  description: Current single-client real smoke environment on 10.220.32.16.
+
+ssh:
+  user: sunjj
+  port: 22
+  key_file: ~/.ssh/id_rsa
+  connect_timeout_seconds: 10
+  command_timeout_seconds: 120
+
+filesystem:
+  fs_name: dingofs-it-baseline
+  meta_url: mds://10.220.32.16:6900/dingofs-it-baseline
+  mds_addr: 10.220.32.16:6900
+
+command_templates:
+  client:
+    mount_cmd: >
+      sudo umount -l {mount_point} 2>/dev/null || true &&
+      sudo mkdir -p {mount_point} &&
+      sudo mkdir -p /home/sunjj/.dingofs/run /home/sunjj/.dingofs/log &&
+      sudo chown sunjj:sunjj /home/sunjj/.dingofs /home/sunjj/.dingofs/run /home/sunjj/.dingofs/log &&
+      sudo chown sunjj:sunjj /home/sunjj/dingofs-auto-it {mount_point} &&
+      {dingo_bin} fs mount
+      {meta_url}
+      {mount_point}
+      --conf {client_conf}
+      --daemonize=true
+      --use_fake_block_access=true
+      --vfs_use_fake_block_store=true
+      --vfs_dummy_server_port={vfs_dummy_server_port}
+      {mount_flags} &&
+      sleep 2 &&
+      mountpoint {mount_point}
+
+    umount_cmd: >
+      {dingo_bin} fs umount {mount_point} ||
+      sudo umount -l {mount_point}
+
+    stats_cmd: >
+      {dingo_bin} fs stats
+      {mount_point}
+      --schema ufbor
+      --count 1
+
+  cache:
+    start_cmd: >
+      sudo mkdir -p /home/sunjj/dingofs-auto-it/cache/{cache_id}/data /home/sunjj/.dingofs/log &&
+      sudo chown -R sunjj:sunjj /home/sunjj/dingofs-auto-it/cache /home/sunjj/.dingofs/log &&
+      {dingo_bin} cache start
+      --conf {cache_conf}
+      {cache_flags}
+      --daemonize=true &&
+      sleep 2
+
+    list_groups_cmd: >
+      {dingo_bin} cache group list
+      --mdsaddr {mds_addr}
+      --format json
+
+    list_members_cmd: >
+      {dingo_bin} cache member list
+      --mdsaddr {mds_addr}
+      --group {group_name}
+      --format json
+
+clients:
+  - id: client-1
+    host: 10.220.32.16
+    mount_point: /home/sunjj/dingofs-auto-it/client-1
+    client_conf: /home/sunjj/dingofs-client-scripts/script/client.conf
+    mount_vars:
+      vfs_dummy_server_port: 18010
+    log_dirs:
+      - /home/sunjj/.dingofs/log
+    cache_dirs:
+      - /home/sunjj/.dingofs/cache
+  - id: client-2
+    host: 10.220.32.16
+    mount_point: /home/sunjj/dingofs-auto-it/client-2
+    client_conf: /home/sunjj/dingofs-client-scripts/script/client.conf
+    mount_vars:
+      vfs_dummy_server_port: 18020
+    log_dirs:
+      - /home/sunjj/.dingofs/log
+    cache_dirs:
+      - /home/sunjj/.dingofs/cache
+
+cache_nodes:
+  - id: cache-1
+    host: 10.220.32.16
+    cache_id: 11111111-1111-4111-8111-111111111111
+    listen_ip: 10.220.32.16
+    listen_port: 20010
+    cache_conf: /mnt/disk7/jenkins/jenkins_workdir/dingofs-discache/script_cache_30020/dingo-cache.conf
+    stop_cmd: >
+      pids=$(pgrep -f '[d]ingo-cache.*{cache_id}') &&
+      kill -TERM $pids ||
+      true
+    log_dirs:
+      - /home/sunjj/.dingofs/log
+    cache_dirs:
+      - /home/sunjj/dingofs-auto-it/cache
+
+metrics:
+  bvar:
+    enabled: true
+    path: /vars

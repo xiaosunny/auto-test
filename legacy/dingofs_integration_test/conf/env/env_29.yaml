@@ -1,0 +1,221 @@
+env_29_base:
+  base: null
+  clients:
+  - client_conf:
+      --cache_dir: /mnt/disk0/minimax/local_cache
+      --cache_group: perf_cache_group
+      --cache_store: none
+      --fuse_max_threads: 512
+      --log_dir: /mnt/disk0/minimax/client_log
+      --log_v: 0
+      --vfs_dummy_server_port: 11000
+      --vfs_read_buffer_total_mb: 4000
+      --vfs_read_executor_thread: 32
+    client_count: 1
+    dingo_tool_path: ~/.dingo/bin/dingo
+    fs_name: perf-test
+    host: 10.220.88.29
+    mount_path: /mnt/disk0/minimax/client
+  mds_addr: 10.220.88.29:16910,10.220.88.29:16911,10.220.88.29:16912,10.220.88.30:16910,10.220.88.30:16911,10.220.88.30:16912,10.220.88.31:16910,10.220.88.31:16911,10.220.88.31:16912
+  remote_caches:
+  - dingo_tool_path: ~/.dingo/bin/dingo
+    host: 10.220.88.29
+    remote_cache_conf:
+      --cache_dir: /mnt/cache0/remote_cache
+      --cache_size_mb: 409600
+      --group_name: perf_cache_group
+      --listen_ip: 10.220.88.29
+      --listen_port: 12000
+      --log_dir: /mnt/disk0/minimax/remote_cache_log
+      --mds_addrs: 10.220.88.29:16910,10.220.88.29:16911,10.220.88.29:16912,10.220.88.30:16910,10.220.88.30:16911,10.220.88.30:16912,10.220.88.31:16910,10.220.88.31:16911,10.220.88.31:16912
+    remote_cache_count: 2
+  - dingo_tool_path: ~/.dingo/bin/dingo
+    host: 10.220.88.29
+    remote_cache_conf:
+      --cache_dir: /mnt/cache1/remote_cache
+      --cache_size_mb: 409600
+      --group_name: perf_cache_group
+      --listen_ip: 10.220.88.29
+      --listen_port: 12000
+      --log_dir: /mnt/disk0/minimax/remote_cache_log
+      --mds_addrs: 10.220.88.29:16910,10.220.88.29:16911,10.220.88.29:16912,10.220.88.30:16910,10.220.88.30:16911,10.220.88.30:16912,10.220.88.31:16910,10.220.88.31:16911,10.220.88.31:16912
+    remote_cache_count: 2
+  - dingo_tool_path: ~/.dingo/bin/dingo
+    host: 10.220.88.30
+    remote_cache_conf:
+      --cache_dir: /mnt/cache1/remote_cache
+      --cache_size_mb: 102400
+      --group_name: perf_cache_group
+      --listen_ip: 10.220.88.29
+      --listen_port: 12000
+      --log_dir: /mnt/disk0/minimax/remote_cache_log
+      --mds_addrs: 10.220.88.29:16910,10.220.88.29:16911,10.220.88.29:16912,10.220.88.30:16910,10.220.88.30:16911,10.220.88.30:16912,10.220.88.31:16910,10.220.88.31:16911,10.220.88.31:16912
+    remote_cache_count: 2
+  # - dingo_tool_path: ~/.dingo/bin/dingo
+  #   host: 10.220.88.31
+  #   remote_cache_conf:
+  #     --cache_dir: /mnt/disk0/minimax/remote_cache
+  #     --cache_size_mb: 102400
+  #     --group_name: perf_cache_group
+  #     --listen_ip: 10.220.88.31
+  #     --listen_port: 12000
+  #     --log_dir: /mnt/disk0/minimax/remote_cache_log
+  #     --mds_addrs: 10.220.88.29:16910,10.220.88.29:16911,10.220.88.29:16912,10.220.88.30:16910,10.220.88.30:16911,10.220.88.30:16912,10.220.88.31:16910,10.220.88.31:16911,10.220.88.31:16912
+  #   remote_cache_count: 2
+  storage:
+    partition_type: hash
+    storage_env: sd_hunshan
+    storage_type: s3
+env_29_bug:
+  base: env_29_base
+  clients:
+  - client_conf:
+      --cache_group: bug_cache_group
+    client_count: 3
+    dingo_tool_path: ~/.dingo/bin/dingo
+    fs_name: bug
+    host: 10.220.88.29
+    mount_path: /mnt/disk0/minimax/client
+  remote_caches:
+  - host: 10.220.88.29
+    remote_cache_conf:
+      --group_name: bug_cache_group
+  - host: 10.220.88.30
+    remote_cache_conf:
+      --group_name: bug_cache_group
+  - host: 10.220.88.31
+    remote_cache_conf:
+      --group_name: bug_cache_group
+  storage:
+    partition_type: hash
+    storage_env: sd_hunshan
+    storage_type: s3
+env_29_mlperf:
+  base: env_29_base
+  clients:
+  - client_conf:
+      --cache_group: mlperf_cache_group
+    fs_name: mlperf-test
+  remote_caches:
+  - host: 10.220.88.29
+    remote_cache_conf:
+      --group_name: mlperf_cache_group
+      --iodepth: 1024
+      --listen_ip: 100.64.0.5
+  - host: 10.220.88.29
+    remote_cache_conf:
+      --group_name: mlperf_cache_group
+      --iodepth: 1024
+      --listen_ip: 100.64.0.5
+  - host: 10.220.88.30
+    remote_cache_conf:
+      --group_name: mlperf_cache_group
+      --iodepth: 1024
+      --listen_ip: 100.64.0.6
+  storage:
+    storage_env: sd_quanshan
+env_29_performance:
+  base: env_29_base
+  clients:
+  - client_conf:
+      --cache_group: perf_cache_group
+    fs_name: perf-test
+  remote_caches:
+  - host: 10.220.88.29
+    remote_cache_conf:
+      --group_name: perf_cache_group
+      --listen_ip: 10.220.88.29
+  # - host: 10.220.88.30
+  #   remote_cache_conf:
+  #     --group_name: perf_cache_group
+  #     --listen_ip: 10.220.88.30
+  # - host: 10.220.88.31
+  #   remote_cache_conf:
+  #     --group_name: perf_cache_group
+  #     --listen_ip: 10.220.88.31
+  storage:
+    storage_env: sd_hunshan
+env_29_stability:
+  base: null
+  clients:
+  - client_conf:
+      --cache_dir: /mnt/disk0/minimax/local_cache
+      --cache_group: stability_cache_group
+      --cache_store: none
+      --fuse_max_threads: 512
+      --log_dir: /mnt/disk0/minimax/client_log
+      --log_v: 0
+      --vfs_dummy_server_port: 11000
+      --vfs_read_buffer_total_mb: 4000
+      --vfs_read_executor_thread: 32
+    client_count: 1
+    dingo_tool_path: ~/.dingo/bin/dingo
+    fs_name: stability-test
+    host: 10.220.88.29
+    mount_path: /mnt/disk0/minimax/client
+  - client_conf:
+      --cache_dir: /mnt/disk0/minimax/local_cache
+      --cache_group: stability_cache_group
+      --cache_store: none
+      --fuse_max_threads: 512
+      --log_dir: /mnt/disk0/minimax/client_log
+      --log_v: 0
+      --vfs_dummy_server_port: 11000
+      --vfs_read_buffer_total_mb: 4000
+      --vfs_read_executor_thread: 32
+    client_count: 1
+    dingo_tool_path: ~/.dingo/bin/dingo
+    fs_name: stability-test
+    host: 10.220.88.30
+    mount_path: /mnt/disk0/minimax/client
+  - client_conf:
+      --cache_dir: /mnt/disk0/minimax/local_cache
+      --cache_group: stability_cache_group
+      --cache_store: none
+      --fuse_max_threads: 512
+      --log_dir: /mnt/disk0/minimax/client_log
+      --log_v: 0
+      --vfs_dummy_server_port: 11000
+      --vfs_read_buffer_total_mb: 4000
+      --vfs_read_executor_thread: 32
+    client_count: 1
+    dingo_tool_path: ~/.dingo/bin/dingo
+    fs_name: stability-test
+    host: 10.220.88.31
+    mount_path: /mnt/disk0/minimax/client
+  mds_addr: 10.220.88.29:16910,10.220.88.29:16911,10.220.88.29:16912,10.220.88.30:16910,10.220.88.30:16911,10.220.88.30:16912,10.220.88.31:16910,10.220.88.31:16911,10.220.88.31:16912
+  remote_caches:
+  - dingo_tool_path: ~/.dingo/bin/dingo
+    host: 10.220.88.29
+    remote_cache_conf:
+      --cache_dir: /mnt/disk0/minimax/remote_cache
+      --group_name: stability_cache_group
+      --listen_ip: 10.220.88.29
+      --listen_port: 12000
+      --log_dir: /mnt/disk0/minimax/remote_cache_log
+      --mds_addrs: 10.220.88.29:16910,10.220.88.29:16911,10.220.88.29:16912,10.220.88.30:16910,10.220.88.30:16911,10.220.88.30:16912,10.220.88.31:16910,10.220.88.31:16911,10.220.88.31:16912
+    remote_cache_count: 1
+  - dingo_tool_path: ~/.dingo/bin/dingo
+    host: 10.220.88.30
+    remote_cache_conf:
+      --cache_dir: /mnt/disk0/minimax/remote_cache
+      --group_name: stability_cache_group
+      --listen_ip: 10.220.88.30
+      --listen_port: 12000
+      --log_dir: /mnt/disk0/minimax/remote_cache_log
+      --mds_addrs: 10.220.88.29:16910,10.220.88.29:16911,10.220.88.29:16912,10.220.88.30:16910,10.220.88.30:16911,10.220.88.30:16912,10.220.88.31:16910,10.220.88.31:16911,10.220.88.31:16912
+    remote_cache_count: 1
+  - dingo_tool_path: ~/.dingo/bin/dingo
+    host: 10.220.88.31
+    remote_cache_conf:
+      --cache_dir: /mnt/disk0/minimax/remote_cache
+      --group_name: stability_cache_group
+      --listen_ip: 10.220.88.31
+      --listen_port: 12000
+      --log_dir: /mnt/disk0/minimax/remote_cache_log
+      --mds_addrs: 10.220.88.29:16910,10.220.88.29:16911,10.220.88.29:16912,10.220.88.30:16910,10.220.88.30:16911,10.220.88.30:16912,10.220.88.31:16910,10.220.88.31:16911,10.220.88.31:16912
+    remote_cache_count: 1
+  storage:
+    partition_type: hash
+    storage_env: sd_hunshan
+    storage_type: s3

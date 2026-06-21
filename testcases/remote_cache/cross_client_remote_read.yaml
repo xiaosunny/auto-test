@@ -1,0 +1,30 @@
+id: remote_cross_client_read
+title: Cross client remote cache read seed
+description: Seed YAML case for framework loading and baseline read verification.
+tags:
+  - remote_cache
+  - consistency
+
+variables:
+  file_path: "{run_dir}/remote_cross_client_read.bin"
+  file_size: 1KiB
+
+steps:
+  - name: write_file
+    action: file.write
+    params:
+      path: "{variables.file_path}"
+      size: "{variables.file_size}"
+      pattern: zero
+    output: written_file
+    verify:
+      - type: success
+  - name: read_file
+    action: file.read
+    params:
+      path: "{written_file.path}"
+    output: read_file
+    verify:
+      - type: md5_equal
+        actual: "{read_file.md5}"
+        expected: "{written_file.md5}"

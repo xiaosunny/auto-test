@@ -1,0 +1,34 @@
+id: baseline_io
+title: Baseline local file IO smoke
+description: Local smoke case for the YAML executor.
+tags:
+  - no_cache
+  - smoke
+
+variables:
+  file_path: "{run_dir}/baseline.bin"
+  file_size: 1KiB
+
+steps:
+  - name: write_file
+    action: file.write
+    params:
+      path: "{variables.file_path}"
+      size: "{variables.file_size}"
+      pattern: zero
+    output: written_file
+    verify:
+      - type: success
+
+  - name: read_file
+    action: file.read
+    params:
+      path: "{written_file.path}"
+    output: read_file
+    verify:
+      - type: md5_equal
+        actual: "{read_file.md5}"
+        expected: "{written_file.md5}"
+      - type: size_equal
+        actual: "{read_file.size}"
+        expected: 1024

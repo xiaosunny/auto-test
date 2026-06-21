@@ -1,0 +1,31 @@
+case_id: TC-CLIENT-IO-MC-012
+case_name: 三客户端 20G 总写入量读写
+run_level: nightly
+desc: 多客户端总写入量20G测试，每个客户端写入约7G
+steps:
+  - step_name: fio_write_clients
+    desc: 并发写入（每个客户端7G，总计约20G）
+    parameter:
+      clients:
+        - fs1
+        - fs2
+        - fs3
+      filename_prefix: test_20g
+      size: 7G
+      bs: 1M
+      rw: write
+      numjobs: 1
+      verify_data: md5
+  - step_name: fio_read_clients
+    desc: 并发读取验证
+    parameter:
+      clients:
+        - fs1
+        - fs2
+        - fs3
+      filename_prefix: test_20g
+      size: 7G
+      bs: 1M
+      rw: read
+      numjobs: 1
+      verify_data: md5

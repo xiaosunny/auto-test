@@ -1,0 +1,29 @@
+case_id: TC-CLIENT-IO-SC-002
+case_name: TC-SC-02 Single-Client Random I/O Test
+run_level: nightly
+desc: 单客户端随机读写测试
+steps:
+  - step_name: fio_write
+    desc: 随机写入
+    parameter:
+      client: fs1
+      filename: single_rand_test.dat
+      size: 8M
+      bs: 4k
+      rw: randwrite
+      numjobs: 1
+      verify_data: md5
+      fio_timeout: 300
+      direct: false
+  - step_name: fio_read
+    desc: 随机读取
+    parameter:
+      client: fs1
+      filename: single_rand_test.dat
+      size: 8M
+      bs: 4k
+      rw: randread
+      numjobs: 1
+      verify_data: md5
+      fio_timeout: 300
+      direct: false

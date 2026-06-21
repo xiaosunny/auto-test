@@ -1,0 +1,90 @@
+case_id: TC-CLIENT-UPGRADE-EXAMPLE-001
+case_name: client_smooth_upgrade_no_remount_example
+run_level: nightly
+shared_cache_group: false
+desc: |
+  客户端真实平滑升级示例模板：使用当前客户端挂载并写入校验数据，
+  不执行卸载，直接启动目标 dingo-client 二进制触发同挂载点平滑升级，
+  再验证运行中的 dingo-client exe 已切换到目标二进制并读取升级前数据。
+  目标升级二进制由环境配置 smooth_upgrade_target_client_binary 提供。
+  本文件位于 common/examples，不会被 CaseDiscovery 自动执行。
+  正式用例见 verify_client/upgrade/client_smooth_upgrade_remount.yaml。
+
+steps:
+- step_name: mount_client
+  desc: 使用当前客户端挂载
+  parameter:
+    client: fs1
+    override_args:
+      --cache_store: disk
+      --enable_cache: true
+      --enable_stage: true
+      --cache_group: ""
+      --fill_group_cache: false
+      --vfs_data_writeback: true
+      --vfs_data_writeback_suffix: ''
+
+- step_name: verify_mount
+  desc: 验证升级前挂载可访问
+  parameter:
+    client: fs1
+
+- step_name: fio_write
+  desc: 升级前写入带 md5 校验头的数据
+  parameter:
+    client: fs1
+    filename: upgrade/smooth_upgrade_${run_id}.dat
+    size: 512M
+    bs: 1M
+    rw: write
+    verify_data: md5
+  verify:
+    bw_mb_min: 1
+
+- step_name: smooth_upgrade_client
+  desc: 不卸载客户端，启动目标 dingo-client 二进制触发平滑升级
+  parameter:
+    client: fs1
+    verify_exists: true
+    timeout: 900
+    override_args:
+      --cache_store: disk
+      --enable_cache: true
+      --enable_stage: true
+      --cache_group: ""
+      --fill_group_cache: false
+      --vfs_data_writeback: true
+      --vfs_data_writeback_suffix: ''
+
+- step_name: verify_client_process_exe
+  desc: 验证运行中的 dingo-client 已切换到目标二进制
+  parameter:
+    client: fs1
+    timeout: 900
+
+- step_name: verify_mount
+  desc: 验证升级后挂载点未中断且可访问
+  parameter:
+    client: fs1
+
+- step_name: fio_read
+  desc: 读取升级前数据并校验 md5 完整性
+  parameter:
+    client: fs1
+    filename: upgrade/smooth_upgrade_${run_id}.dat
+    size: 512M
+    bs: 1M
+    rw: read
+    verify_data: md5
+  verify:
+    bw_mb_min: 1
+
+- step_name: cleanup_client_data
+  desc: 清理升级测试数据
+  parameter:
+    client: fs1
+
+- step_name: stop_and_umount
+  desc: 用例结束后卸载客户端
+  parameter:
+    client: fs1

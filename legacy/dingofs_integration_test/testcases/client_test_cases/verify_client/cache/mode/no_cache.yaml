@@ -1,0 +1,63 @@
+case_id: TC-CLIENT-CACHE-001
+case_name: TC-CACHEMODE-01 无缓存模式
+run_level: regression
+shared_cache_group: false
+desc: |
+  不使用共享远程缓存组，cache_store=none, cache_group=（空）
+  关闭本地缓存和远程缓存，所有读写直达后端存储
+  写: 直接写入到S3
+  读: 直接从S3读取
+
+steps:
+- step_name: mount_client
+  desc: "无缓存模式挂载（cache_store=none, enable_cache=false）"
+  parameter:
+    client: fs1
+    override_args:
+      --cache_store: none
+      --enable_cache: false
+      --enable_stage: true
+      --fill_group_cache: false
+      --cache_group: ""
+      --vfs_data_writeback: false
+- step_name: verify_mount
+  desc: 验证挂载点可正常访问
+  parameter:
+    client: fs1
+- step_name: dd_write_with_verify
+  desc: '写入: 直接写入到S3'
+  parameter:
+    client: fs1
+    filename: cache_mode_no_cache_${run_id}.dat
+    bs: 1M
+    count: 50
+    checksum: true
+  verify:
+    fuse_write: '>0'
+    object_put: '>0'
+    blockcache_stage: '=0'
+    blockcache_cache: '=0'
+    remotecache_stage: '=0'
+    remotecache_cache: '=0'
+- step_name: dd_read_with_verify
+  desc: '读取: 直接从S3读取'
+  parameter:
+    client: fs1
+    filename: cache_mode_no_cache_${run_id}.dat
+    bs: 1M
+    direct: true
+    checksum: true
+  verify:
+    fuse_read: '>0'
+    object_get: '>0'
+    blockcache_load: '=0'
+    remotecache_load: '=0'
+- step_name: cleanup_client_data
+  desc: "清理客户端测试数据"
+  parameter:
+    client: fs1
+
+- step_name: stop_and_umount
+  desc: 卸载客户端
+  parameter:
+    client: fs1

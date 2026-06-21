@@ -1,0 +1,75 @@
+case_id: TC-CLIENT-CACHE-003
+case_name: 本地磁盘缓存 | Writeback模式
+run_level: nightly
+shared_cache_group: false
+desc: |
+  不使用共享远程缓存组，cache_store=disk, enable_cache=true, cache_group=（空）
+  vfs_data_writeback=true（Writeback回写模式）
+  写: 数据先写入本地stage临时目录，后台异步从stage加载上传到S3，上传完成后硬链接到本地cache
+  首次读: 优先从本地磁盘缓存读取
+  第二次读: 从本地磁盘缓存读取
+
+steps:
+- step_name: mount_client
+  desc: '本地磁盘缓存Writeback模式挂载（cache_store=disk, enable_cache=true, writeback=true）'
+  parameter:
+    client: fs1
+    override_args:
+      --cache_store: disk
+      --enable_cache: true
+      --enable_stage: true
+      --fill_group_cache: false
+      --cache_group: ""
+      --vfs_data_writeback: true
+      --vfs_data_writeback_suffix: ''
+- step_name: verify_mount
+  desc: 验证挂载点可正常访问
+  parameter:
+    client: fs1
+- step_name: dd_write_with_verify
+  desc: '写入: 数据先写入本地stage, 后台异步上传S3, 硬链接到本地cache'
+  parameter:
+    client: fs1
+    filename: cache_mode_local_disk_writeback_${run_id}.dat
+    bs: 1M
+    count: 50
+    checksum: true
+  verify:
+    fuse_write: '>0'
+    blockcache_stage: '>0'
+    remotecache_cache: '=0'
+    remotecache_stage: '=0'
+- step_name: dd_read_with_verify
+  desc: '首次读: 优先从本地磁盘缓存读取'
+  parameter:
+    client: fs1
+    filename: cache_mode_local_disk_writeback_${run_id}.dat
+    bs: 1M
+    direct: true
+    checksum: true
+  verify:
+    blockcache_load: '>0'
+    remotecache_load: '=0'
+    object_get: '<=4M'
+- step_name: dd_read_with_verify
+  desc: '第二次读: 从本地磁盘缓存读取'
+  parameter:
+    client: fs1
+    filename: cache_mode_local_disk_writeback_${run_id}.dat
+    bs: 1M
+    direct: true
+    checksum: true
+  verify:
+    blockcache_load: '>0'
+    remotecache_load: '=0'
+    object_get: '<=4M'
+
+- step_name: cleanup_client_data
+  desc: "清理客户端测试数据"
+  parameter:
+    client: fs1
+
+- step_name: stop_and_umount
+  desc: 卸载客户端
+  parameter:
+    client: fs1

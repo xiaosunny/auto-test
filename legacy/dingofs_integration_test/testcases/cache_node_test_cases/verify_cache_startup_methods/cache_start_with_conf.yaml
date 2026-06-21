@@ -1,0 +1,89 @@
+case_id: TC-CACHE-NODE-START-001
+case_name: cache_start_with_conf
+run_level: regression
+desc: |
+  验证通过 --conf 配置文件方式逐个启动 cache1/cache2/cache3 的启动 smoke。
+  每个节点启动后验证进程和 MDS online 状态，再 kill 进程；本用例不验证三节点同时在线。
+
+steps:
+  # ── cache1: 10.220.32.40 ──────────────────────────────────────────────────
+  - step_name: start_cache
+    desc: "通过配置文件方式启动缓存节点 cache1（10.220.32.40）"
+    parameter:
+      cache: cache1
+      mode: conf
+      daemonize: true
+
+  - step_name: verify_cache_running
+    desc: "验证 cache1 进程已正常启动"
+    parameter:
+      cache: cache1
+
+  - step_name: list_cache_members
+    desc: "验证 cache1 已注册到 ${cache_group} 且 online"
+    parameter:
+      expect_group: ${cache_group}
+      expect_state:
+        cache: cache1
+        state: 1
+      expect_online_count: 1
+
+  - step_name: kill_cache_process
+    desc: "kill cache1 进程"
+    parameter:
+      cache: cache1
+      force: true
+
+  # ── cache2: 10.220.32.41 ──────────────────────────────────────────────────
+  - step_name: start_cache
+    desc: "通过配置文件方式启动缓存节点 cache2（10.220.32.41）"
+    parameter:
+      cache: cache2
+      mode: conf
+      daemonize: true
+
+  - step_name: verify_cache_running
+    desc: "验证 cache2 进程已正常启动"
+    parameter:
+      cache: cache2
+
+  - step_name: list_cache_members
+    desc: "验证 cache2 已注册到 ${cache_group} 且 online"
+    parameter:
+      expect_group: ${cache_group}
+      expect_state:
+        cache: cache2
+        state: 1
+
+  - step_name: kill_cache_process
+    desc: "kill cache2 进程"
+    parameter:
+      cache: cache2
+      force: true
+
+  # ── cache3: 10.220.32.42 ──────────────────────────────────────────────────
+  - step_name: start_cache
+    desc: "通过配置文件方式启动缓存节点 cache3（10.220.32.42）"
+    parameter:
+      cache: cache3
+      mode: conf
+      daemonize: true
+
+  - step_name: verify_cache_running
+    desc: "验证 cache3 进程已正常启动"
+    parameter:
+      cache: cache3
+
+  - step_name: list_cache_members
+    desc: "验证 cache3 已注册到 ${cache_group} 且 online"
+    parameter:
+      expect_group: ${cache_group}
+      expect_state:
+        cache: cache3
+        state: 1
+
+  - step_name: kill_cache_process
+    desc: "kill cache3 进程"
+    parameter:
+      cache: cache3
+      force: true

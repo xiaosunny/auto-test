@@ -1,0 +1,13 @@
+# 挂载使用远程缓存组的客户端，并开启 fill_group_cache。
+- step_name: mount_client
+  desc: 挂载客户端（使用远程缓存组 ${cache_group}，fill=true）
+  parameter:
+    client: fs1
+    override_args:
+      --cache_group: ${cache_group}
+      --fill_group_cache: true
+
+- step_name: verify_mount
+  desc: 验证挂载点可访问
+  parameter:
+    client: fs1

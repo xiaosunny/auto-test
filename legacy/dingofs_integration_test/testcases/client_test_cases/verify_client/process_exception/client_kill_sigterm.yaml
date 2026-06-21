@@ -1,0 +1,74 @@
+case_id: TC-CLIENT-RECOVERY-001
+case_name: TC-CLIENT-EXC-01 客户端 SIGTERM 优雅关闭验证
+run_level: regression
+desc: |
+  验证客户端收到 kill -15 (SIGTERM) 后能正常退出，
+  重新挂载后通过 fio verify=md5 校验数据完整性
+
+steps:
+- step_name: mount_client
+  desc: 挂载客户端
+  parameter:
+    client: fs1
+
+- step_name: verify_mount
+  desc: 验证挂载点可访问
+  parameter:
+    client: fs1
+
+- step_name: fio_write
+  desc: 写入测试数据（嵌入 md5 校验头）
+  parameter:
+    client: fs1
+    filename: test_sigterm.dat
+    size: 200M
+    bs: 1M
+    rw: write
+    verify_data: md5
+  verify:
+    bw_mb_min: 1
+
+- step_name: kill_client
+  desc: 发送 SIGTERM (kill -15) 到客户端进程
+  parameter:
+    client: fs1
+    signal: 15
+
+- step_name: verify_client_exited
+  desc: 验证客户端进程已退出且挂载点已卸载
+  parameter:
+    client: fs1
+    timeout: 30
+
+# 重新挂载并验证数据完整性
+- step_name: mount_client
+  desc: 重新挂载客户端
+  parameter:
+    client: fs1
+
+- step_name: verify_mount
+  desc: 验证重新挂载成功
+  parameter:
+    client: fs1
+
+- step_name: fio_read
+  desc: md5 校验数据完整性
+  parameter:
+    client: fs1
+    filename: test_sigterm.dat
+    size: 200M
+    bs: 1M
+    rw: read
+    verify_data: md5
+  verify:
+    bw_mb_min: 1
+
+- step_name: cleanup_client_data
+  desc: "清理客户端测试数据"
+  parameter:
+    client: fs1
+
+- step_name: stop_and_umount
+  desc: 卸载客户端
+  parameter:
+    client: fs1

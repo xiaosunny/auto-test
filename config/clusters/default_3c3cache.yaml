@@ -1,0 +1,122 @@
+cluster:
+  name: default-3c3cache
+  description: 默认 3 client + 3 dingo-cache 集成测试环境
+
+ssh:
+  user: dingofs
+  port: 22
+  key_file: ~/.ssh/id_rsa
+  connect_timeout_seconds: 10
+  command_timeout_seconds: 120
+
+filesystem:
+  fs_name: it-fs
+  meta_url: mds://10.220.32.11:7400,10.220.32.12:7400,10.220.32.13:7400/it-fs
+  mds_addr: 10.220.32.11:7400,10.220.32.12:7400,10.220.32.13:7400
+
+command_templates:
+  client:
+    mount_cmd: >
+      {dingo_bin} fs mount
+      {meta_url}
+      {mount_point}
+      --conf {client_conf}
+      --daemonize=true
+
+    umount_cmd: >
+      {dingo_bin} fs umount
+      {mount_point}
+
+    stats_cmd: >
+      {dingo_bin} fs stats
+      {mount_point}
+      --schema ufbor
+      --count 1
+
+  cache:
+    start_cmd: >
+      {dingo_bin} cache start
+      --conf {cache_conf}
+      {cache_flags}
+      --daemonize=true
+
+    list_groups_cmd: >
+      {dingo_bin} cache group list
+      --mdsaddr {mds_addr}
+      --format json
+
+    list_members_cmd: >
+      {dingo_bin} cache member list
+      --mdsaddr {mds_addr}
+      --group {group_name}
+      --format json
+
+clients:
+  - id: client-1
+    host: 10.220.32.16
+    mount_point: /mnt/dingofs-it/client-1
+    client_conf: /opt/dingofs/conf/client.conf
+    log_dirs:
+      - /opt/dingofs/logs/client
+    cache_dirs:
+      - /data/dingofs/client-cache
+
+  - id: client-2
+    host: 10.220.32.17
+    mount_point: /mnt/dingofs-it/client-2
+    client_conf: /opt/dingofs/conf/client.conf
+    log_dirs:
+      - /opt/dingofs/logs/client
+    cache_dirs:
+      - /data/dingofs/client-cache
+
+  - id: client-3
+    host: 10.220.32.18
+    mount_point: /mnt/dingofs-it/client-3
+    client_conf: /opt/dingofs/conf/client.conf
+    log_dirs:
+      - /opt/dingofs/logs/client
+    cache_dirs:
+      - /data/dingofs/client-cache
+
+cache_nodes:
+  - id: cache-1
+    host: 10.220.32.41
+    cache_id: 00000000-0000-4000-8000-000000000001
+    listen_ip: 10.220.32.41
+    listen_port: 9300
+    cache_conf: /opt/dingofs/conf/cache.conf
+    stop_cmd: "pkill -f 'dingo-cache.*00000000-0000-4000-8000-000000000001'"
+    log_dirs:
+      - /opt/dingofs/logs/cache
+    cache_dirs:
+      - /data/dingofs/cache
+
+  - id: cache-2
+    host: 10.220.32.42
+    cache_id: 00000000-0000-4000-8000-000000000002
+    listen_ip: 10.220.32.42
+    listen_port: 9300
+    cache_conf: /opt/dingofs/conf/cache.conf
+    stop_cmd: "pkill -f 'dingo-cache.*00000000-0000-4000-8000-000000000002'"
+    log_dirs:
+      - /opt/dingofs/logs/cache
+    cache_dirs:
+      - /data/dingofs/cache
+
+  - id: cache-3
+    host: 10.220.32.43
+    cache_id: 00000000-0000-4000-8000-000000000003
+    listen_ip: 10.220.32.43
+    listen_port: 9300
+    cache_conf: /opt/dingofs/conf/cache.conf
+    stop_cmd: "pkill -f 'dingo-cache.*00000000-0000-4000-8000-000000000003'"
+    log_dirs:
+      - /opt/dingofs/logs/cache
+    cache_dirs:
+      - /data/dingofs/cache
+
+metrics:
+  bvar:
+    enabled: true
+    path: /vars

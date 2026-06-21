@@ -1,0 +1,13 @@
+case_id: TC-CLIENT-MOUNT-002
+case_name: mount_with_args
+run_level: regression
+desc: 验证通过命令行参数方式启动客户端，并进行读写验证后正常卸载
+
+steps:
+  - step_name: mount_client
+    desc: "通过命令行参数方式挂载客户端（fs1: 10.220.32.40）"
+    parameter:
+      client: fs1
+      mode: args
+
+  - include: common/rw_verify_and_umount.yaml

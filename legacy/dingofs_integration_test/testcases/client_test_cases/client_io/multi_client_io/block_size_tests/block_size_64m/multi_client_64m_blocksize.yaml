@@ -1,0 +1,31 @@
+case_id: TC-CLIENT-IO-MC-006
+case_name: TC-MC-08 Three-Client 64M Block Size Test
+run_level: regression
+desc: 三客户端使用64M块大小并发读写测试
+steps:
+  - step_name: fio_write_clients
+    desc: 并发写入64M块测试文件
+    parameter:
+      clients:
+        - fs1
+        - fs2
+        - fs3
+      filename_prefix: test_64m
+      size: 1G
+      bs: 64M
+      rw: write
+      numjobs: 1
+      verify_data: md5
+  - step_name: fio_read_clients
+    desc: 并发读取64M块测试文件
+    parameter:
+      clients:
+        - fs1
+        - fs2
+        - fs3
+      filename_prefix: test_64m
+      size: 1G
+      bs: 64M
+      rw: read
+      numjobs: 1
+      verify_data: md5

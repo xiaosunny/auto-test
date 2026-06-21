@@ -1,0 +1,21 @@
+# 准备远程缓存集群：启动全部 cache，并等待当前环境缓存组在线。
+- step_name: start_cache
+  desc: 启动缓存节点 cache1
+  parameter:
+    cache: cache1
+
+- step_name: start_cache
+  desc: 启动缓存节点 cache2
+  parameter:
+    cache: cache2
+
+- step_name: start_cache
+  desc: 启动缓存节点 cache3
+  parameter:
+    cache: cache3
+
+- step_name: wait_cache_members_online
+  desc: 验证缓存组 ${cache_group} 的成员全部在线
+  parameter:
+    group_name: ${cache_group}
+    timeout: 120
